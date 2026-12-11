@@ -44,7 +44,7 @@ public struct Preferred<Provider: Sendable>: Sendable {
 
     /// Runs `body` with the primary provider, and with the fallback if there is no
     /// primary or it throws. Errors from the fallback are passed on.
-    public func run<Output: Sendable>(_ body: (Provider) async throws -> Output) async throws -> Output {
+    public func run<Output: Sendable>(_ body: @Sendable (Provider) async throws -> Output) async throws -> Output {
         if let primary {
             do {
                 return try await body(primary)
