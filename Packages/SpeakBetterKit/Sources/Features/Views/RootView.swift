@@ -3,40 +3,41 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-/// The app shell: five tabs. On a wide screen such as an unfolded iPhone Duo the
-/// tab bar can turn into a sidebar, and screens switch to two-column layouts.
+/// The app shell: five tabs, each with its own view model. On a wide screen such
+/// as an unfolded iPhone Duo the tab bar can turn into a sidebar.
 public struct RootView: View {
-    @State private var appModel: AppModel
-    private let dependencies: AppDependencies
+    private let factory: ViewModelFactory
+    @State private var today: TodayViewModel
+    @State private var progress: ProgressViewModel
 
     public init(dependencies: AppDependencies) {
-        self.dependencies = dependencies
-        _appModel = State(initialValue: AppModel(dependencies: dependencies))
+        let factory = ViewModelFactory(dependencies: dependencies)
+        self.factory = factory
+        _today = State(initialValue: factory.makeToday())
+        _progress = State(initialValue: factory.makeProgress())
     }
 
     public var body: some View {
         TabView {
             Tab(AppTab.today.title, systemImage: AppTab.today.symbolName) {
-                NavigationStack { TodayView().scenarioDestination() }
+                NavigationStack { TodayView(viewModel: today).scenarioDestination() }
             }
             Tab(AppTab.practice.title, systemImage: AppTab.practice.symbolName) {
-                NavigationStack { PracticeView().scenarioDestination() }
+                NavigationStack { PracticeView(viewModel: factory.makePractice()).scenarioDestination() }
             }
             Tab(AppTab.learn.title, systemImage: AppTab.learn.symbolName) {
-                NavigationStack { LearnView() }
+                NavigationStack { LearnView(viewModel: factory.makeLearn()) }
             }
             Tab(AppTab.myEnglish.title, systemImage: AppTab.myEnglish.symbolName) {
-                NavigationStack { MyEnglishView() }
+                NavigationStack { MyEnglishView(viewModel: factory.makeMyEnglish()) }
             }
             Tab(AppTab.progress.title, systemImage: AppTab.progress.symbolName) {
-                NavigationStack { ProgressTabView() }
+                NavigationStack { ProgressTabView(viewModel: progress) }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
         .tint(Color.sbAccent)
-        .environment(appModel)
-        .environment(\.dependencies, dependencies)
-        .task { await appModel.refresh() }
+        .environment(\.viewModelFactory, factory)
     }
 }
 

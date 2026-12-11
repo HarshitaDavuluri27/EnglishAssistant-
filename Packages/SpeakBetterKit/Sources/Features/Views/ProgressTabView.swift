@@ -5,11 +5,11 @@ import DesignSystem
 
 /// Saved attempts, newest first. Charts arrive in phase 6.
 struct ProgressTabView: View {
-    @Environment(AppModel.self) private var appModel
+    let viewModel: ProgressViewModel
 
     var body: some View {
         List {
-            if appModel.recentSessions.isEmpty {
+            if viewModel.isEmpty {
                 ContentUnavailableView(
                     "No practice yet",
                     systemImage: "waveform",
@@ -18,14 +18,11 @@ struct ProgressTabView: View {
                 .listRowBackground(Color.clear)
             } else {
                 Section {
-                    ForEach(appModel.recentSessions) { session in
-                        SessionRow(session: session)
+                    ForEach(viewModel.rows) { row in
+                        SessionRow(row: row)
                     }
                     .onDelete { offsets in
-                        let sessions = offsets.map { appModel.recentSessions[$0] }
-                        Task {
-                            for session in sessions { await appModel.delete(session) }
-                        }
+                        Task { await viewModel.delete(at: offsets) }
                     }
                 } header: {
                     Text("Recent practice")
@@ -33,40 +30,36 @@ struct ProgressTabView: View {
                     Text("Recordings and transcripts stay on this iPhone. Swipe left to delete one.")
                 }
             }
-            if let error = appModel.loadError {
+            if let error = viewModel.errorMessage {
                 Text(error).font(.footnote).foregroundStyle(Color.sbSecondaryText)
             }
         }
         .scrollContentBackground(.hidden)
         .sbScreenBackground()
-        .navigationTitle("Progress")
-        .task { await appModel.refresh() }
-        .refreshable { await appModel.refresh() }
+        .navigationTitle(AppTab.progress.title)
+        .task { await viewModel.load() }
+        .refreshable { await viewModel.load() }
     }
 }
 
 private struct SessionRow: View {
-    let session: PracticeSession
-
-    private var title: String {
-        ScenarioCatalogue.scenario(id: session.scenarioID)?.title ?? "Practice"
-    }
+    let row: ProgressViewModel.Row
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             HStack {
-                Text(title).font(.headline).foregroundStyle(Color.sbPrimary)
+                Text(row.title).font(.headline).foregroundStyle(Color.sbPrimary)
                 Spacer()
-                Text(session.startedAt, format: .dateTime.day().month().hour().minute())
+                Text(row.date, format: .dateTime.day().month().hour().minute())
                     .font(.footnote)
                     .foregroundStyle(Color.sbSecondaryText)
             }
             HStack(spacing: Spacing.s) {
-                Label(Formatters.duration(session.metrics.duration), systemImage: "timer")
-                if let wpm = session.metrics.wordsPerMinute {
-                    Label("\(Int(wpm)) wpm", systemImage: "speedometer")
+                Label(row.durationText, systemImage: "timer")
+                if let pace = row.paceText {
+                    Label(pace, systemImage: "speedometer")
                 }
-                if session.transcript == nil {
+                if !row.hasTranscript {
                     Label("No transcript", systemImage: "text.badge.xmark")
                 }
             }
@@ -79,7 +72,6 @@ private struct SessionRow: View {
 }
 
 #Preview {
-    NavigationStack { ProgressTabView() }
-        .environment(AppModel(dependencies: .preview()))
+    NavigationStack { ProgressTabView(viewModel: ViewModelFactory(dependencies: .preview()).makeProgress()) }
 }
 #endif

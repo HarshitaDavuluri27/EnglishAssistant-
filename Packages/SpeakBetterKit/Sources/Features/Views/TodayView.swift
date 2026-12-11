@@ -4,12 +4,12 @@ import Domain
 import DesignSystem
 
 struct TodayView: View {
-    @Environment(AppModel.self) private var appModel
+    let viewModel: TodayViewModel
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
-                if let warning = appModel.dependencies.storageWarning {
+                if let warning = viewModel.storageWarning {
                     Label(warning, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                         .foregroundStyle(Color.sbPrimary)
@@ -19,7 +19,7 @@ struct TodayView: View {
                     recommendedCard
                     planCard
                 }
-                if let error = appModel.loadError {
+                if let error = viewModel.errorMessage {
                     Text(error).font(.footnote).foregroundStyle(Color.sbSecondaryText)
                 }
             }
@@ -27,12 +27,12 @@ struct TodayView: View {
             .sbScreenWidth()
         }
         .sbScreenBackground()
-        .navigationTitle("Today")
-        .task { await appModel.refresh() }
+        .navigationTitle(AppTab.today.title)
+        .task { await viewModel.load() }
     }
 
     private var recommendedCard: some View {
-        let scenario = appModel.recommendedScenario
+        let scenario = viewModel.recommendedScenario
         return VStack(alignment: .leading, spacing: Spacing.s) {
             SectionHeader("Next up", subtitle: scenario.category.title)
             Text(scenario.prompt)
@@ -52,29 +52,26 @@ struct TodayView: View {
 
     private var planCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Today's plan", subtitle: "\(DailyPlanBuilder.totalMinutes(appModel.todayPlan)) minutes")
-            ForEach(Array(appModel.todayPlan.enumerated()), id: \.offset) { _, item in
+            SectionHeader("Today's plan", subtitle: viewModel.planSummary)
+            ForEach(viewModel.planRows) { row in
                 HStack {
-                    Text(item.activity.title).foregroundStyle(Color.sbPrimary)
+                    Text(row.title).foregroundStyle(Color.sbPrimary)
                     Spacer()
-                    Text("\(item.minutes) min").foregroundStyle(Color.sbSecondaryText).monospacedDigit()
+                    Text(row.minutesText).foregroundStyle(Color.sbSecondaryText).monospacedDigit()
                 }
                 .frame(minHeight: Layout.minimumTapTarget)
                 .accessibilityElement(children: .combine)
             }
             Divider()
-            if appModel.sessionsToday > 0 {
-                StatusBadge("\(appModel.sessionsToday) practised today", symbol: "checkmark.circle", tone: .growth)
-            } else {
-                StatusBadge("Nothing practised yet today", symbol: "circle.dashed", tone: .neutral)
-            }
+            StatusBadge(viewModel.badge.text, symbol: viewModel.badge.symbolName, tone: viewModel.badge.isPositive ? .growth : .neutral)
         }
         .sbCard()
     }
 }
 
 #Preview {
-    NavigationStack { TodayView().scenarioDestination() }
-        .environment(AppModel(dependencies: .preview()))
+    let factory = ViewModelFactory(dependencies: .preview())
+    NavigationStack { TodayView(viewModel: factory.makeToday()).scenarioDestination() }
+        .environment(\.viewModelFactory, factory)
 }
 #endif

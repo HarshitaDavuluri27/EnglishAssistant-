@@ -1,20 +1,20 @@
 #if canImport(SwiftUI)
 import SwiftUI
-import Domain
 import DesignSystem
 
 /// Corrections and natural British expressions. For now it shows the plan's
 /// examples; the learner's own corrections arrive with coaching in phase 3.
 struct MyEnglishView: View {
+    let viewModel: MyEnglishViewModel
     private let columns = [GridItem(.adaptive(minimum: 300), spacing: Spacing.m, alignment: .top)]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                SectionHeader("Natural British English", subtitle: "Examples to get you started. Your own corrections will appear here.")
+                SectionHeader(viewModel.title, subtitle: viewModel.subtitle)
                 LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.m) {
-                    ForEach(NaturalEnglishExamples.all) { expression in
-                        ExpressionCard(expression: expression)
+                    ForEach(viewModel.cards) { card in
+                        ExpressionCard(card: card)
                     }
                 }
             }
@@ -22,37 +22,34 @@ struct MyEnglishView: View {
             .sbScreenWidth()
         }
         .sbScreenBackground()
-        .navigationTitle("My English")
+        .navigationTitle(AppTab.myEnglish.title)
     }
 }
 
 struct ExpressionCard: View {
-    let expression: SavedExpression
+    let card: MyEnglishViewModel.Card
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Label(expression.original, systemImage: "arrow.uturn.backward")
-            .font(.subheadline)
-            .foregroundStyle(Color.sbSecondaryText)
-            .accessibilityLabel("Instead of: \(expression.original)")
-
-            Label(expression.alternative, systemImage: "checkmark.circle")
+            Label(card.original, systemImage: "arrow.uturn.backward")
+                .font(.subheadline)
+                .foregroundStyle(Color.sbSecondaryText)
+                .accessibilityLabel("Instead of: \(card.original)")
+            Label(card.alternative, systemImage: "checkmark.circle")
                 .font(.headline)
                 .foregroundStyle(Color.sbPrimary)
-                .accessibilityLabel("Try: \(expression.alternative)")
-
-            Text(expression.explanation)
+                .accessibilityLabel("Try: \(card.alternative)")
+            Text(card.explanation)
                 .font(.footnote)
                 .foregroundStyle(Color.sbSecondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-
-            StatusBadge(expression.stage.title, symbol: "circle.dotted", tone: .neutral)
+            StatusBadge(card.stageTitle, symbol: "circle.dotted", tone: .neutral)
         }
         .sbCard()
     }
 }
 
 #Preview {
-    NavigationStack { MyEnglishView() }
+    NavigationStack { MyEnglishView(viewModel: MyEnglishViewModel()) }
 }
 #endif

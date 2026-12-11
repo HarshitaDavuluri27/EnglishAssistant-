@@ -1,26 +1,24 @@
 #if canImport(SwiftUI)
 import SwiftUI
-import Domain
 import DesignSystem
 
-/// Measurements first, with an honest "not measured" when a number would be a guess.
+/// Displays a `SessionReportViewModel`. All wording and formatting comes from the view model.
 struct SessionReportView: View {
-    let report: SessionReport
-    let saveError: String?
+    let viewModel: SessionReportViewModel
     let onPlay: () -> Void
     let onTryAgain: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             SectionHeader("What you said", subtitle: "Exactly as recognised, with no corrections")
-            if let transcript = report.transcript {
-                Text(transcript.text)
+            if let text = viewModel.transcriptText {
+                Text(text)
                     .font(.body)
                     .foregroundStyle(Color.sbPrimary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if let issue = report.transcriptionIssue {
-                Label(issue.message, systemImage: "text.badge.xmark")
+            } else if let message = viewModel.transcriptionMessage {
+                Label(message, systemImage: "text.badge.xmark")
                     .font(.subheadline)
                     .foregroundStyle(Color.sbSecondaryText)
             }
@@ -28,17 +26,21 @@ struct SessionReportView: View {
             Divider()
 
             SectionHeader("Measurements")
-            metricRow("Length", Formatters.duration(report.metrics.duration))
-            metricRow("Words", report.metrics.wordCount.map(String.init) ?? "Not measured")
-            metricRow("Pace", report.metrics.wordsPerMinute.map { "\(Int($0)) words a minute" } ?? "Not measured")
-            metricRow("Fillers heard", report.metrics.transcribedFillerCount.map(String.init) ?? "Not measured")
-            metricRow("Long pauses", report.metrics.longPauseCount.map(String.init) ?? "Not measured")
-
-            if !report.metrics.flags.isEmpty {
-                FlowBadges(flags: report.metrics.flags.sorted { $0.rawValue < $1.rawValue })
+            ForEach(viewModel.rows) { row in
+                HStack {
+                    Text(row.title).foregroundStyle(Color.sbSecondaryText)
+                    Spacer()
+                    Text(row.value).foregroundStyle(Color.sbPrimary).monospacedDigit()
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
             }
 
-            if let saveError {
+            ForEach(viewModel.warnings) { warning in
+                StatusBadge(warning.message, symbol: warning.symbolName, tone: .improve)
+            }
+
+            if let saveError = viewModel.saveError {
                 Label(saveError, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
                     .foregroundStyle(Color.sbSecondaryText)
@@ -57,28 +59,6 @@ struct SessionReportView: View {
             }
         }
         .sbCard()
-    }
-
-    private func metricRow(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).foregroundStyle(Color.sbSecondaryText)
-            Spacer()
-            Text(value).foregroundStyle(Color.sbPrimary).monospacedDigit()
-        }
-        .font(.subheadline)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct FlowBadges: View {
-    let flags: [QualityFlag]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            ForEach(flags, id: \.self) { flag in
-                StatusBadge(flag.message, symbol: flag.symbolName, tone: .improve)
-            }
-        }
     }
 }
 #endif

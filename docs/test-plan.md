@@ -14,7 +14,7 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 | Five tabs in order: Today, Practice, Learn, My English, Progress | `TabRequirementTests` |
 | Practice covers small talk, social life, networking, workplace, leadership, free speech and delivery | `ScenarioRequirementTests.practiceCoversThePlansCategories`, `ScenarioCatalogueTests.everyCategoryHasAScenario` |
 | Original offline prompts, including the weekend example with a follow-up question | `ScenarioRequirementTests` |
-| Today recommends the next exercise, avoiding recent ones | `ScenarioCatalogueTests.recommendationSkipsRecentScenarios`, `AppModelTests` |
+| Today recommends the next exercise, avoiding recent ones | `ScenarioCatalogueTests.recommendationSkipsRecentScenarios`, `TodayViewModelTests.recommendsSomethingNotPractisedRecently` |
 
 ## Daily routine and mastery
 
@@ -22,7 +22,7 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 | --- | --- |
 | 5 min conversation, 3 grammar, 5 listening, 3 revision | `DailyPlanTests.standardRoutine` |
 | 10-minute day: one conversation, one correction, one recall | `DailyPlanTests.shortDay` |
-| The plan adapts to available time | `DailyPlanTests.planFitsAvailableTime`, `RoutineAndMasteryRequirementTests`, `AppModelRequirementTests.todayPlanFollowsTheLearnersTime` |
+| The plan adapts to available time | `DailyPlanTests.planFitsAvailableTime`, `RoutineAndMasteryRequirementTests`, `TodayViewModelTests.dailyTimeChangesThePlanAndIsSaved` |
 | New → guided repetition → recall → application → mastered | `MasteryTests`, `RoutineAndMasteryRequirementTests.stagesAreOrdered` |
 | Mastered needs 3 correct unprompted uses in different sessions, with a later review | `MasteryTests.threeUnpromptedUsesAcrossDaysIsMastered`, `sameSessionDoesNotCountTwice`, `needsALaterReview` |
 | A read-aloud is never evidence of mastery | `MasteryTests.readAloudIsNeverMastery` |
@@ -32,19 +32,19 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 
 | Requirement | Tests |
 | --- | --- |
-| Idle → permission → preparing → recording → stopping → transcribing → analysing → report | `RecordingStateMachineTests.happyPathReachesAnalysing`, `analysedProducesReport`, `RecordingModelTests.fullTurnProducesReportAndSavesSession` |
+| Idle → permission → preparing → recording → stopping → transcribing → analysing → report | `RecordingStateMachineTests.happyPathReachesAnalysing`, `analysedProducesReport`, `PracticeSessionViewModelTests.fullTurnProducesReportAndSavesSession` |
 | Every other phase/event combination is ignored | `StateMachineCoverageTests.onlyAllowedTransitionsHappen` (all 140 pairs) |
-| Permission asked when needed; refusal handled; never records without it | `RecordingModelTests.askingForPermissionWhenUndetermined`, `refusedPermissionShowsDeniedState`, `PipelineRequirementTests.refusedMicrophoneNeverStartsRecording` |
-| Interruption keeps what was said, including the transcript | `RecordingModelTests.interruptionKeepsWhatWasSaid`, `PipelineRequirementTests.lostHeadsetStopsAndKeepsTheTake` |
+| Permission asked when needed; refusal handled; never records without it | `PracticeSessionViewModelTests.askingForPermissionWhenUndetermined`, `refusedPermissionShowsDeniedState`, `PipelineRequirementTests.refusedMicrophoneNeverStartsRecording` |
+| Interruption keeps what was said, including the transcript | `PracticeSessionViewModelTests.interruptionKeepsWhatWasSaid`, `PipelineRequirementTests.lostHeadsetStopsAndKeepsTheTake` |
 | Media services reset | `PipelineRequirementTests.audioServicesResetLosesTheTakeSafely` |
-| Cancellation, and late results after cancelling | `RecordingModelTests.cancelDiscardsTheRecording`, `RecordingStateMachineTests.lateResultsAfterCancelAreIgnored`, `PipelineRequirementTests.cancelledRecordingIsNotSaved` |
-| Accidental taps and quick taps | `RecordingModelTests.accidentalTapIsTooShort`, `quickTapReleasedBeforeStartStillStops` |
+| Cancellation, and late results after cancelling | `PracticeSessionViewModelTests.cancelDiscardsTheRecording`, `RecordingStateMachineTests.lateResultsAfterCancelAreIgnored`, `PipelineRequirementTests.cancelledRecordingIsNotSaved` |
+| Accidental taps and quick taps | `PracticeSessionViewModelTests.accidentalTapIsTooShort`, `quickTapReleasedBeforeStartStillStops` |
 | Silence and noisy/quiet input produce a warning, not a score | `PipelineRequirementTests.quietInputIsFlagged`, `SpeechMetricsTests.lowLevelsAreFlaggedAsPossibleSilence` |
 | Retry after a failure | `PipelineRequirementTests.canTryAgainAfterAFailure`, `RecordingStateMachineTests.canRetryAfterDenial` |
 | Missing speech assets and every other transcription problem still give an honest report | `PipelineRequirementTests.everyTranscriptionProblemStillGivesAnHonestReport` (6 cases), `emptyTranscriptIsReportedAsNoSpeech` |
 | en-GB speech | `PipelineRequirementTests.speechIsRecognisedInBritishEnglish`, `ProfileRequirementTests.defaultsFollowThePlan` |
-| Speech model download and permission flow | `RecordingModelTests.speechSetupUpdatesAvailability`, `PipelineRequirementTests.speechPermissionFlow` |
-| VoiceOver users can start and stop without holding | `RecordingModelTests.toggleWorksForVoiceOver` |
+| Speech model download and permission flow | `PracticeSessionViewModelTests.speechSetupUpdatesAvailability`, `PipelineRequirementTests.speechPermissionFlow` |
+| VoiceOver users can start and stop without holding | `PracticeSessionViewModelTests.toggleWorksForVoiceOver` |
 | Replay the original recording | `PipelineRequirementTests.replayPlaysTheLearnersOwnRecording` |
 
 ## Quality constraints
@@ -63,9 +63,9 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 | --- | --- |
 | Sessions and profile stored locally (SwiftData) | `SwiftDataRepositoryTests` (runs on macOS) |
 | Newest first, no duplicates, exact round trip | `SwiftDataRepositoryTests.sessionsComeBackNewestFirstAndLimited`, `savingTwiceUpdatesInsteadOfDuplicating`, `QualityConstraintTests.sessionSurvivesStorageRoundTrip` |
-| Deletion removes the audio too | `SwiftDataRepositoryTests.deletingASessionDeletesItsAudio`, `AudioFileStoreTests.deleteRemovesTheFile`, `AppModelTests` |
-| Unsaved recordings don't pile up | `RecordingModelTests.tooShortRecordingIsDeleted`, `PipelineRequirementTests.saveFailureStillShowsTheReportAndKeepsAudioForReplay` |
-| Storage problems are explained, not hidden | `AppModelRequirementTests.storageProblemsAreExplainedNotHidden`, `storageWarningIsCarriedToTheApp` |
+| Deletion removes the audio too | `SwiftDataRepositoryTests.deletingASessionDeletesItsAudio`, `AudioFileStoreTests.deleteRemovesTheFile`, `ProgressViewModelTests.swipeToDeleteRemovesFromStorage` |
+| Unsaved recordings don't pile up | `PracticeSessionViewModelTests.tooShortRecordingIsDeleted`, `PipelineRequirementTests.saveFailureStillShowsTheReportAndKeepsAudioForReplay` |
+| Storage problems are explained, not hidden | `TodayViewModelTests.storageErrorsAreShown`, `storageWarningComesFromTheFactory`, `ProgressViewModelTests.emptyAndErrorStates` |
 
 ## Design system and accessibility
 
@@ -78,6 +78,14 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 | Text as well as colour for status | `CopyRequirementTests.everyQualityFlagHasTextAndAnIcon` |
 | Plain-English message for every state | `CopyRequirementTests` |
 | Readable on wide screens (iPhone Duo unfolded) | `DesignRequirementTests.readableWidthSuitsWideScreens` |
+
+## MVVM and SOLID
+
+| Rule | Tests |
+| --- | --- |
+| Every screen's text, numbers and visibility come from its view model | `TodayViewModelTests`, `ProgressViewModelTests`, `CatalogueViewModelTests`, `SessionReportViewModelTests`, `PracticeSessionPresentationTests` |
+| Analysis is its own use case with an injectable calculator | `SessionAnalyzerTests` |
+| Speech engines are combined by one rule, so new engines plug in | `SpeechAvailabilityCombinationTests` |
 
 ## Not covered by unit tests
 

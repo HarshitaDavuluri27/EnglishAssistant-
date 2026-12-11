@@ -12,19 +12,6 @@ public actor AVAudioRecordingService: AudioRecordingService {
         self.store = store
     }
 
-    public func microphonePermission() async -> MicrophonePermission {
-        switch AVAudioApplication.shared.recordPermission {
-        case .granted: return .granted
-        case .denied: return .denied
-        case .undetermined: return .undetermined
-        @unknown default: return .undetermined
-        }
-    }
-
-    public func requestMicrophonePermission() async -> Bool {
-        await AVAudioApplication.requestRecordPermission()
-    }
-
     public func prepare() async throws {
         discardCurrent()
         let session = AVAudioSession.sharedInstance()
@@ -94,30 +81,6 @@ public actor AVAudioRecordingService: AudioRecordingService {
         store.delete(fileName: audio.fileName)
     }
 
-    public nonisolated func events() -> AsyncStream<AudioSessionEvent> {
-        AsyncStream { continuation in
-            let center = NotificationCenter.default
-            let tokens: [NSObjectProtocol] = [
-                center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { note in
-                    guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                          let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-                    continuation.yield(type == .began ? .interruptionBegan : .interruptionEnded)
-                },
-                center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { note in
-                    guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-                          let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
-                    if reason == .oldDeviceUnavailable { continuation.yield(.inputRouteLost) }
-                },
-                center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { _ in
-                    continuation.yield(.mediaServicesReset)
-                },
-            ]
-            continuation.onTermination = { _ in
-                tokens.forEach { center.removeObserver($0) }
-            }
-        }
-    }
-
     private func discardCurrent() {
         if let recorder {
             recorder.stop()
@@ -129,32 +92,6 @@ public actor AVAudioRecordingService: AudioRecordingService {
 
     private func deactivateSession() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-}
-
-/// Plays back the learner's own recordings.
-public actor AVAudioPlaybackService: AudioPlaybackService {
-    private let store: AudioFileStore
-    private var player: AVAudioPlayer?
-
-    public init(store: AudioFileStore) {
-        self.store = store
-    }
-
-    public func play(_ audio: RecordedAudio) async throws {
-        player?.stop()
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .spokenAudio)
-        try session.setActive(true)
-        let player = try AVAudioPlayer(contentsOf: store.url(for: audio.fileName))
-        player.prepareToPlay()
-        player.play()
-        self.player = player
-    }
-
-    public func stop() async {
-        player?.stop()
-        player = nil
     }
 }
 #endif

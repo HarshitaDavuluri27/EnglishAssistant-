@@ -26,22 +26,31 @@ struct SpeakBetterApp: App {
             store = AudioFileStore(directory: FileManager.default.temporaryDirectory)
         }
 
-        let repository: any LearningRepository
+        let profiles: any ProfileRepository
+        let sessions: any PracticeSessionRepository
         var storageWarning: String?
         do {
-            let container = try PersistenceController.makeContainer()
-            repository = SwiftDataLearningRepository(container: container, audioFiles: store)
+            let repository = SwiftDataLearningRepository(container: try PersistenceController.makeContainer(), audioFiles: store)
+            profiles = repository
+            sessions = repository
         } catch {
             // Keep real recording and transcription working; only saving is affected.
-            repository = InMemoryLearningRepository()
+            let repository = InMemoryLearningRepository()
+            profiles = repository
+            sessions = repository
             storageWarning = "Your practice can't be saved on this iPhone right now, so it will be lost when you close the app. Restarting the iPhone or freeing up space may help."
         }
 
+        let speech = AppleSpeechRecognitionProvider(store: store)
         return AppDependencies(
+            microphonePermission: AVMicrophonePermissionService(),
             recorder: AVAudioRecordingService(store: store),
+            audioEvents: AVAudioSessionEventSource(),
             playback: AVAudioPlaybackService(store: store),
-            speech: AppleSpeechRecognitionProvider(store: store),
-            repository: repository,
+            speechSetup: speech,
+            transcription: speech,
+            profiles: profiles,
+            sessions: sessions,
             storageWarning: storageWarning
         )
     }

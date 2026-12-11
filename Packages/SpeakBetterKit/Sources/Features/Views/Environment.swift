@@ -3,16 +3,13 @@ import SwiftUI
 import Domain
 import DesignSystem
 
-extension AppDependencies {
-    static let sharedPreview = AppDependencies.preview()
-}
-
 extension EnvironmentValues {
-    @Entry var dependencies: AppDependencies = .sharedPreview
+    /// Lets any screen open a practice session with a properly built view model.
+    @Entry var viewModelFactory: ViewModelFactory? = nil
 }
 
 /// Lays children side by side when there is room (an unfolded iPhone Duo or landscape),
-/// and stacks them on a regular iPhone screen.
+/// and stacks them on a regular iPhone screen. Pure layout, no logic.
 struct AdaptiveStack<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     let spacing: Double
@@ -45,16 +42,13 @@ extension View {
 }
 
 private struct ScenarioDestination: ViewModifier {
-    @Environment(\.dependencies) private var dependencies
-    @Environment(AppModel.self) private var appModel
+    @Environment(\.viewModelFactory) private var factory
 
     func body(content: Content) -> some View {
         content.navigationDestination(for: Scenario.self) { scenario in
-            PracticeSessionView(
-                scenario: scenario,
-                dependencies: dependencies,
-                locale: appModel.profile.speechLocale
-            )
+            if let factory {
+                PracticeSessionView(viewModel: factory.makePracticeSession(for: scenario))
+            }
         }
     }
 }

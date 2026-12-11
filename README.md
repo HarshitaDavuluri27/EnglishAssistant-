@@ -108,7 +108,7 @@ swift test
 
 * Architecture and decisions: [`docs/architecture.md`](docs/architecture.md).
 * Which test checks which requirement: [`docs/test-plan.md`](docs/test-plan.md).
-* Minimum iOS: 26.0. Swift 6. SwiftUI with Observation. No third-party dependencies.
+* Minimum iOS: 26.0. Swift 6. MVVM with SwiftUI and Observation, SOLID throughout (see the architecture doc). No third-party dependencies.
 * The Xcode project is generated from `project.yml` with
   [XcodeGen](https://github.com/yonaskolb/XcodeGen) and committed, so you only need
   XcodeGen if you change `project.yml`: `brew install xcodegen && xcodegen`.
@@ -120,7 +120,7 @@ App/                      @main app and composition root
 Packages/SpeakBetterKit/
   Sources/Domain          entities, contracts, state machine, metrics, rules (Foundation only)
   Sources/DesignSystem    tokens and shared components
-  Sources/Features        feature models and SwiftUI screens
+  Sources/Features        view models (ViewModels/) and SwiftUI views (Views/): MVVM
   Sources/Infrastructure  AVFoundation, Speech and SwiftData adapters
   Tests/                  Swift Testing unit tests
 project.yml               XcodeGen spec

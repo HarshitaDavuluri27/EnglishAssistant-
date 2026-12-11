@@ -51,7 +51,7 @@ public enum PersistenceController {
 }
 
 /// LearningRepository backed by SwiftData. Deleting a session also deletes its audio file.
-public actor SwiftDataLearningRepository: LearningRepository, ModelActor {
+public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepository, ModelActor {
     public nonisolated let modelContainer: ModelContainer
     public nonisolated let modelExecutor: any ModelExecutor
     private let audioFiles: AudioFileStore?

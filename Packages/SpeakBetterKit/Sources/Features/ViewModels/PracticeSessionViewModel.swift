@@ -2,12 +2,17 @@ import Foundation
 import Observation
 import Domain
 
-/// Drives one push-to-talk practice turn: permission, recording, transcription
-/// and the report. All state lives on the main actor; audio and speech work runs
-/// in the injected services, off the main actor.
+/// View model for one push-to-talk practice turn: permission, recording,
+/// transcription and the report.
+///
+/// It coordinates; the work is done by injected collaborators:
+/// `RecordingStateMachine` decides transitions, `AudioLevelMeter` meters,
+/// `SessionAnalyzer` builds the report, and the domain services record,
+/// transcribe and save. State lives on the main actor; audio and speech run
+/// in their own actors.
 @MainActor
 @Observable
-public final class RecordingModel {
+public final class PracticeSessionViewModel {
     public private(set) var phase: RecordingPhase = .idle
     public private(set) var speechAvailability: SpeechAvailability?
     public private(set) var isPreparingSpeech = false
@@ -18,12 +23,11 @@ public final class RecordingModel {
     public private(set) var saveError: String?
 
     public let scenario: Scenario
-    public var locale: Locale
+    public private(set) var locale: Locale
 
     private let dependencies: AppDependencies
-    private let calculator = SpeechMetricsCalculator()
-    private var levelSamples: [Float] = []
-    private var meterTask: Task<Void, Never>?
+    private let analyzer: SessionAnalyzer
+    private let meter = AudioLevelMeter()
     private var eventsTask: Task<Void, Never>?
     /// Set synchronously when the finger lifts before recording has started,
     /// so a quick tap can't leave the microphone running.
@@ -33,22 +37,79 @@ public final class RecordingModel {
     /// Changes on every new attempt so late results from a cancelled attempt are dropped.
     private var attempt = UUID()
 
-    public init(scenario: Scenario, dependencies: AppDependencies, locale: Locale = Locale(identifier: "en-GB")) {
+    public init(
+        scenario: Scenario,
+        dependencies: AppDependencies,
+        locale: Locale = Locale(identifier: "en-GB"),
+        analyzer: SessionAnalyzer = SessionAnalyzer()
+    ) {
         self.scenario = scenario
         self.dependencies = dependencies
         self.locale = locale
+        self.analyzer = analyzer
+    }
+
+    // MARK: Presentation
+
+    public var statusText: String { phase.statusText }
+    public var isRecording: Bool { phase.isRecording }
+    public var showsCancel: Bool { phase.isActive }
+    public var isRecordButtonBusy: Bool { phase.isActive && !phase.isRecording }
+    public var showsActivityIndicator: Bool {
+        switch phase {
+        case .requestingPermission, .preparing, .stopping, .transcribing, .analysing: true
+        default: false
+        }
+    }
+    public var showsPermissionHelp: Bool { phase == .permissionDenied }
+    public var showsRetry: Bool {
+        if case .failed = phase { return true }
+        return false
+    }
+    public var elapsedText: String { Formatters.duration(elapsed) }
+    public var suggestedLengthText: String { "Aim for about \(scenario.suggestedSeconds) seconds." }
+
+    public var report: SessionReportViewModel? {
+        guard case .report(let report) = phase else { return nil }
+        return SessionReportViewModel(report: report, saveError: saveError)
+    }
+
+    public var speechBanner: SpeechBanner? {
+        guard let availability = speechAvailability, let message = availability.bannerMessage else { return nil }
+        let action: SpeechBanner.Action? = switch availability {
+        case .needsDownload, .permissionRequired: .prepare
+        case .permissionDenied: .openSettings
+        default: nil
+        }
+        return SpeechBanner(message: message, actionTitle: availability.actionTitle, action: action)
+    }
+
+    // MARK: Lifecycle
+
+    /// Loads the learner's speech locale and checks speech readiness.
+    public func onAppear() async {
+        if let profile = try? await dependencies.profiles.loadProfile() {
+            locale = profile.speechLocale
+        }
+        await refreshSpeechAvailability()
+    }
+
+    /// The screen went away (this also fires on tab switches): stop the microphone,
+    /// but let an answer that is already being transcribed finish and save.
+    public func onDisappear() async {
+        await cancelIfRecording()
     }
 
     // MARK: Speech readiness
 
     public func refreshSpeechAvailability() async {
-        speechAvailability = await dependencies.speech.availability(for: locale)
+        speechAvailability = await dependencies.speechSetup.availability(for: locale)
     }
 
     /// Asks for speech permission or downloads the British English model.
     public func prepareSpeech() async {
         isPreparingSpeech = true
-        speechAvailability = await dependencies.speech.makeReady(for: locale)
+        speechAvailability = await dependencies.speechSetup.makeReady(for: locale)
         isPreparingSpeech = false
     }
 
@@ -66,19 +127,17 @@ public final class RecordingModel {
         Task { await endRecording() }
     }
 
-    /// Finger down on the record button (or VoiceOver activate while idle).
     public func beginRecording() async {
         guard send(.startRequested) else { return }
         let thisAttempt = UUID()
         attempt = thisAttempt
-        levelSamples = []
         elapsed = 0
         saveError = nil
         await discardUnsavedAudio()
 
-        var permission = await dependencies.recorder.microphonePermission()
+        var permission = await dependencies.microphonePermission.microphonePermission()
         if permission == .undetermined {
-            permission = await dependencies.recorder.requestMicrophonePermission() ? .granted : .denied
+            permission = await dependencies.microphonePermission.requestMicrophonePermission() ? .granted : .denied
         }
         guard attempt == thisAttempt else { return }
         guard permission == .granted else {
@@ -111,7 +170,6 @@ public final class RecordingModel {
         }
     }
 
-    /// Finger up on the record button.
     public func endRecording() async {
         await stop(interrupted: false)
     }
@@ -136,8 +194,7 @@ public final class RecordingModel {
         await discardUnsavedAudio()
     }
 
-    /// Cancels only while the microphone is in use. Used when the screen goes away,
-    /// so an answer that is already being transcribed still gets saved.
+    /// Cancels only while the microphone is in use.
     public func cancelIfRecording() async {
         switch phase {
         case .requestingPermission, .preparing, .recording: await cancel()
@@ -173,6 +230,7 @@ public final class RecordingModel {
         let thisAttempt = attempt
         guard case .recording(let startedAt) = phase else { return }
         send(interrupted ? .interrupted : .stopRequested)
+        let samples = meter.samples
         stopMonitoring()
 
         var audio: RecordedAudio
@@ -188,7 +246,7 @@ public final class RecordingModel {
             return
         }
         unsavedAudio = audio
-        audio.levelSamples = levelSamples
+        audio.levelSamples = samples
         audio.wasInterrupted = interrupted
         guard send(.captured(audio)), case .transcribing = phase else {
             // Too short to keep.
@@ -198,7 +256,7 @@ public final class RecordingModel {
 
         let outcome: TranscriptOutcome
         do {
-            outcome = .transcript(try await dependencies.speech.transcribe(audio, locale: locale))
+            outcome = .transcript(try await dependencies.transcription.transcribe(audio, locale: locale))
         } catch {
             outcome = .unavailable(error as? TranscriptionIssue ?? .failed(error.localizedDescription))
         }
@@ -209,24 +267,11 @@ public final class RecordingModel {
         }
 
         guard case .analysing(let capturedAudio, let finalOutcome) = phase else { return }
-        var transcript: Transcript?
-        var issue: TranscriptionIssue?
-        switch finalOutcome {
-        case .transcript(let t): transcript = t
-        case .unavailable(let i): issue = i
-        }
-        let report = SessionReport(
-            scenarioID: scenario.id,
-            startedAt: startedAt,
-            audio: capturedAudio,
-            transcript: transcript,
-            transcriptionIssue: issue,
-            metrics: calculator.metrics(for: capturedAudio, transcript: transcript)
-        )
+        let report = analyzer.report(scenarioID: scenario.id, startedAt: startedAt, audio: capturedAudio, outcome: finalOutcome)
         send(.analysed(report))
 
         do {
-            try await dependencies.repository.save(PracticeSession(report: report))
+            try await dependencies.sessions.save(PracticeSession(report: report))
             if attempt == thisAttempt { unsavedAudio = nil }
         } catch {
             // Keep the file for replay; it is deleted when the learner moves on.
@@ -236,21 +281,12 @@ public final class RecordingModel {
     }
 
     private func startMonitoring() {
-        let recorder = dependencies.recorder
-        let start = dependencies.now()
-        meterTask = Task { [weak self] in
-            while !Task.isCancelled {
-                let level = await recorder.currentLevel()
-                guard let self, !Task.isCancelled else { return }
-                if let level {
-                    self.levelSamples.append(level)
-                    self.inputLevel = Self.normalised(level)
-                }
-                self.elapsed = self.dependencies.now().timeIntervalSince(start)
-                try? await Task.sleep(for: .milliseconds(100))
-            }
+        meter.start(recorder: dependencies.recorder, now: dependencies.now) { [weak self] level, elapsed in
+            guard let self else { return }
+            if let level { self.inputLevel = level }
+            self.elapsed = elapsed
         }
-        let events = recorder.events()
+        let events = dependencies.audioEvents.events()
         eventsTask = Task { [weak self] in
             for await event in events {
                 guard let self else { return }
@@ -260,8 +296,7 @@ public final class RecordingModel {
     }
 
     private func stopMonitoring() {
-        meterTask?.cancel()
-        meterTask = nil
+        meter.stop()
         eventsTask?.cancel()
         eventsTask = nil
         inputLevel = 0
@@ -290,16 +325,18 @@ public final class RecordingModel {
         await dependencies.recorder.discard(audio)
     }
 
-    /// Maps dBFS (-60…0) to 0…1 for the meter.
-    static func normalised(_ decibels: Float) -> Double {
-        let clamped = min(max(Double(decibels), -60), 0)
-        return (clamped + 60) / 60
-    }
-
     @discardableResult
     private func send(_ event: RecordingEvent) -> Bool {
         guard let next = RecordingStateMachine.transition(from: phase, on: event) else { return false }
         phase = next
         return true
     }
+}
+
+/// What the speech-readiness banner shows and what its button does.
+public struct SpeechBanner: Equatable, Sendable {
+    public enum Action: Equatable, Sendable { case prepare, openSettings }
+    public var message: String
+    public var actionTitle: String?
+    public var action: Action?
 }

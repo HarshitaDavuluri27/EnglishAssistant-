@@ -1,9 +1,9 @@
 import Foundation
 import Domain
 
-// Fakes used by SwiftUI previews and unit tests. They never touch hardware.
+// Fakes used by SwiftUI previews, demo mode and unit tests. They never touch hardware.
 
-public actor FakeAudioRecorder: AudioRecordingService {
+public actor FakeAudioRecorder: MicrophonePermissionService, AudioRecordingService, AudioSessionEventSource {
     public var permission: MicrophonePermission
     public var grantOnRequest: Bool
     public var prepareError: RecordingFailure?
@@ -84,7 +84,7 @@ public actor FakeAudioRecorder: AudioRecordingService {
     public func setLevel(_ level: Float) { self.level = level }
 }
 
-public actor FakeSpeechRecognizer: SpeechRecognitionProvider {
+public actor FakeSpeechRecognizer: SpeechSetupService, SpeechTranscriptionService {
     public var result: Result<String, TranscriptionIssue>
     public var currentAvailability: SpeechAvailability
     public var availabilityAfterSetup: SpeechAvailability
@@ -129,7 +129,7 @@ public actor FakePlayback: AudioPlaybackService {
     public func stop() async {}
 }
 
-public actor InMemoryLearningRepository: LearningRepository {
+public actor InMemoryLearningRepository: ProfileRepository, PracticeSessionRepository {
     private var profile: LearningProfile
     private var sessions: [PracticeSession]
 

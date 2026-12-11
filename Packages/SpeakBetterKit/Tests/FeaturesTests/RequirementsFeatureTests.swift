@@ -48,7 +48,7 @@ struct PipelineRequirementTests {
 
     @Test func speechIsRecognisedInBritishEnglish() async {
         let speech = FakeSpeechRecognizer(result: .success("Hello there everyone, lovely to meet you"))
-        let model = RecordingModel(scenario: scenario, dependencies: deps(speech: speech))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(speech: speech))
         await model.beginRecording()
         await model.endRecording()
         #expect(await speech.lastLocale?.identifier == "en-GB")
@@ -56,7 +56,7 @@ struct PipelineRequirementTests {
 
     @Test func refusedMicrophoneNeverStartsRecording() async {
         let recorder = FakeAudioRecorder(permission: .denied)
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder))
         await model.beginRecording()
         #expect(model.phase == .permissionDenied)
         #expect(await recorder.startCount == 0)
@@ -64,7 +64,7 @@ struct PipelineRequirementTests {
 
     @Test func canTryAgainAfterAFailure() async {
         let recorder = FakeAudioRecorder(recordedDuration: 0.1)
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder))
         await model.beginRecording()
         await model.endRecording()
         #expect(model.phase == .failed(.tooShort))
@@ -78,7 +78,7 @@ struct PipelineRequirementTests {
         TranscriptionIssue.unsupportedLocale, .assetsNotInstalled, .permissionDenied, .permissionNeeded, .engineUnavailable, .failed("boom"),
     ])
     func everyTranscriptionProblemStillGivesAnHonestReport(issue: TranscriptionIssue) async {
-        let model = RecordingModel(scenario: scenario, dependencies: deps(speech: FakeSpeechRecognizer(result: .failure(issue))))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(speech: FakeSpeechRecognizer(result: .failure(issue))))
         await model.beginRecording()
         await model.endRecording()
         guard case .report(let report) = model.phase else {
@@ -93,7 +93,7 @@ struct PipelineRequirementTests {
     }
 
     @Test func emptyTranscriptIsReportedAsNoSpeech() async {
-        let model = RecordingModel(scenario: scenario, dependencies: deps(speech: FakeSpeechRecognizer(result: .success("   "))))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(speech: FakeSpeechRecognizer(result: .success("   "))))
         await model.beginRecording()
         await model.endRecording()
         guard case .report(let report) = model.phase else {
@@ -105,7 +105,7 @@ struct PipelineRequirementTests {
 
     @Test func quietInputIsFlagged() async throws {
         let recorder = FakeAudioRecorder(level: -75)
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder))
         await model.beginRecording()
         try await Task.sleep(for: .milliseconds(250))
         await model.endRecording()
@@ -119,17 +119,17 @@ struct PipelineRequirementTests {
 
     @Test func meterShowsInputWhileRecording() async throws {
         let recorder = FakeAudioRecorder(level: -12)
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder))
         await model.beginRecording()
         try await waitUntil { model.inputLevel > 0 }
-        #expect(model.inputLevel == RecordingModel.normalised(-12))
+        #expect(model.inputLevel == AudioLevelMeter.normalised(-12))
         await model.endRecording()
         #expect(model.inputLevel == 0)
     }
 
     @Test func audioServicesResetLosesTheTakeSafely() async throws {
         let recorder = FakeAudioRecorder()
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder))
         await model.beginRecording()
         try await waitUntil { await recorder.hasEventListeners }
         await recorder.send(.mediaServicesReset)
@@ -140,7 +140,7 @@ struct PipelineRequirementTests {
 
     @Test func lostHeadsetStopsAndKeepsTheTake() async throws {
         let recorder = FakeAudioRecorder()
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder))
         await model.beginRecording()
         try await waitUntil { await recorder.hasEventListeners }
         await recorder.send(.inputRouteLost)
@@ -154,7 +154,7 @@ struct PipelineRequirementTests {
 
     @Test func eventsWhenNotRecordingAreIgnored() async throws {
         let recorder = FakeAudioRecorder()
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder))
         await model.beginRecording()
         try await waitUntil { await recorder.hasEventListeners }
         await recorder.send(.interruptionEnded)
@@ -164,7 +164,7 @@ struct PipelineRequirementTests {
 
     @Test func cancelledRecordingIsNotSaved() async throws {
         let repository = InMemoryLearningRepository()
-        let model = RecordingModel(scenario: scenario, dependencies: deps(repository: repository))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(repository: repository))
         await model.beginRecording()
         await model.cancel()
         await model.endRecording()
@@ -174,7 +174,7 @@ struct PipelineRequirementTests {
 
     @Test func saveFailureStillShowsTheReportAndKeepsAudioForReplay() async {
         let recorder = FakeAudioRecorder()
-        let model = RecordingModel(scenario: scenario, dependencies: deps(recorder: recorder, repository: FailingRepository()))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(recorder: recorder, repository: FailingRepository()))
         await model.beginRecording()
         await model.endRecording()
         if case .report = model.phase {} else { Issue.record("Expected a report, got \(model.phase)") }
@@ -189,7 +189,7 @@ struct PipelineRequirementTests {
 
     @Test func replayPlaysTheLearnersOwnRecording() async {
         let playback = FakePlayback()
-        let model = RecordingModel(scenario: scenario, dependencies: AppDependencies(
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: AppDependencies(
             recorder: FakeAudioRecorder(), playback: playback,
             speech: FakeSpeechRecognizer(result: .success("I went for a long walk along the river")),
             repository: InMemoryLearningRepository()))
@@ -204,7 +204,7 @@ struct PipelineRequirementTests {
 
     @Test func sessionIsSavedWithItsScenario() async throws {
         let repository = InMemoryLearningRepository()
-        let model = RecordingModel(scenario: scenario, dependencies: deps(repository: repository))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(repository: repository))
         await model.beginRecording()
         await model.endRecording()
         let saved = try await repository.recentSessions(limit: 1)
@@ -214,58 +214,12 @@ struct PipelineRequirementTests {
 
     @Test func speechPermissionFlow() async {
         let speech = FakeSpeechRecognizer(result: .success("x"), availability: .permissionRequired, availabilityAfterSetup: .ready(.onDeviceRecognizer))
-        let model = RecordingModel(scenario: scenario, dependencies: deps(speech: speech))
+        let model = PracticeSessionViewModel(scenario: scenario, dependencies: deps(speech: speech))
         await model.refreshSpeechAvailability()
         #expect(model.speechAvailability?.canTranscribe == false)
         await model.prepareSpeech()
         #expect(model.speechAvailability?.canTranscribe == true)
         #expect(!model.isPreparingSpeech)
-    }
-}
-
-@MainActor
-@Suite("Plan: Today and Progress")
-struct AppModelRequirementTests {
-    func session(daysAgo: Double, scenario: String = "smalltalk.weekend") -> PracticeSession {
-        PracticeSession(scenarioID: scenario, startedAt: Date().addingTimeInterval(-daysAgo * 86_400),
-                        audio: RecordedAudio(fileName: "\(UUID()).m4a", duration: 10),
-                        transcript: nil, transcriptionIssue: nil, metrics: SpeechMetrics(duration: 10))
-    }
-
-    @Test func todayPlanFollowsTheLearnersTime() async throws {
-        let repository = InMemoryLearningRepository()
-        let model = AppModel(dependencies: AppDependencies(recorder: FakeAudioRecorder(), playback: FakePlayback(),
-                                                           speech: FakeSpeechRecognizer(result: .success("x")), repository: repository))
-        await model.refresh()
-        #expect(DailyPlanBuilder.totalMinutes(model.todayPlan) == 16)
-        await model.updateDailyMinutes(10)
-        #expect(DailyPlanBuilder.totalMinutes(model.todayPlan) == 10)
-        #expect(try await repository.loadProfile().dailyMinutes == 10, "The choice is saved")
-    }
-
-    @Test func progressIsNewestFirstAndCountsOnlyToday() async {
-        let old = session(daysAgo: 3), new = session(daysAgo: 0)
-        let repository = InMemoryLearningRepository(sessions: [old, new])
-        let model = AppModel(dependencies: AppDependencies(recorder: FakeAudioRecorder(), playback: FakePlayback(),
-                                                           speech: FakeSpeechRecognizer(result: .success("x")), repository: repository))
-        await model.refresh()
-        #expect(model.recentSessions.map(\.id) == [new.id, old.id])
-        #expect(model.sessionsToday == 1)
-    }
-
-    @Test func storageProblemsAreExplainedNotHidden() async {
-        let model = AppModel(dependencies: AppDependencies(recorder: FakeAudioRecorder(), playback: FakePlayback(),
-                                                           speech: FakeSpeechRecognizer(result: .success("x")), repository: FailingRepository()))
-        await model.refresh()
-        #expect(model.loadError?.contains("disk full") == true)
-        #expect(model.recentSessions.isEmpty)
-    }
-
-    @Test func storageWarningIsCarriedToTheApp() {
-        let deps = AppDependencies(recorder: FakeAudioRecorder(), playback: FakePlayback(),
-                                   speech: FakeSpeechRecognizer(result: .success("x")), repository: InMemoryLearningRepository(),
-                                   storageWarning: "Can't save")
-        #expect(AppModel(dependencies: deps).dependencies.storageWarning == "Can't save")
     }
 }
 

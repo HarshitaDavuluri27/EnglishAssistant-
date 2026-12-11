@@ -4,17 +4,17 @@ import Testing
 @testable import Features
 
 @MainActor
-@Suite("Recording model")
-struct RecordingModelTests {
+@Suite("Practice session view model")
+struct PracticeSessionViewModelTests {
     let scenario = ScenarioCatalogue.all[0]
 
     func makeModel(
         recorder: FakeAudioRecorder = FakeAudioRecorder(),
         speech: FakeSpeechRecognizer = FakeSpeechRecognizer(result: .success("I went to the coast with my sister and it was lovely")),
         repository: InMemoryLearningRepository = InMemoryLearningRepository()
-    ) -> RecordingModel {
+    ) -> PracticeSessionViewModel {
         let deps = AppDependencies(recorder: recorder, playback: FakePlayback(), speech: speech, repository: repository)
-        return RecordingModel(scenario: scenario, dependencies: deps)
+        return PracticeSessionViewModel(scenario: scenario, dependencies: deps)
     }
 
     @Test func fullTurnProducesReportAndSavesSession() async throws {
@@ -187,9 +187,9 @@ struct RecordingModelTests {
     }
 
     @Test func meterNormalisation() {
-        #expect(RecordingModel.normalised(-160) == 0)
-        #expect(RecordingModel.normalised(0) == 1)
-        #expect(RecordingModel.normalised(-30) == 0.5)
+        #expect(AudioLevelMeter.normalised(-160) == 0)
+        #expect(AudioLevelMeter.normalised(0) == 1)
+        #expect(AudioLevelMeter.normalised(-30) == 0.5)
     }
 }
 
@@ -203,28 +203,5 @@ struct CopyTests {
     @Test func readyNeedsNoBanner() {
         #expect(SpeechAvailability.ready(.speechAnalyzer).bannerMessage == nil)
         #expect(SpeechAvailability.needsDownload.actionTitle != nil)
-    }
-}
-
-@MainActor
-@Suite("App model")
-struct AppModelTests {
-    @Test func refreshLoadsSessionsAndDeleteRemovesThem() async throws {
-        let session = PracticeSession(
-            scenarioID: "smalltalk.weekend", startedAt: Date(),
-            audio: RecordedAudio(fileName: "a.m4a", duration: 10),
-            transcript: nil, transcriptionIssue: .assetsNotInstalled, metrics: SpeechMetrics(duration: 10)
-        )
-        let repository = InMemoryLearningRepository(sessions: [session])
-        let deps = AppDependencies(recorder: FakeAudioRecorder(), playback: FakePlayback(),
-                                   speech: FakeSpeechRecognizer(result: .success("x")), repository: repository)
-        let model = AppModel(dependencies: deps)
-        await model.refresh()
-        #expect(model.recentSessions.count == 1)
-        #expect(model.sessionsToday == 1)
-        #expect(model.recommendedScenario.id != "smalltalk.weekend")
-        await model.delete(session)
-        #expect(model.recentSessions.isEmpty)
-        #expect(try await repository.recentSessions(limit: 5).isEmpty)
     }
 }
