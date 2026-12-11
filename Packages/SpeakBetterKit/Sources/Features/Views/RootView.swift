@@ -16,19 +16,19 @@ public struct RootView: View {
 
     public var body: some View {
         TabView {
-            Tab("Today", systemImage: "sun.max") {
+            Tab(AppTab.today.title, systemImage: AppTab.today.symbolName) {
                 NavigationStack { TodayView().scenarioDestination() }
             }
-            Tab("Practice", systemImage: "bubble.left.and.bubble.right") {
+            Tab(AppTab.practice.title, systemImage: AppTab.practice.symbolName) {
                 NavigationStack { PracticeView().scenarioDestination() }
             }
-            Tab("Learn", systemImage: "book") {
+            Tab(AppTab.learn.title, systemImage: AppTab.learn.symbolName) {
                 NavigationStack { LearnView() }
             }
-            Tab("My English", systemImage: "text.badge.star") {
+            Tab(AppTab.myEnglish.title, systemImage: AppTab.myEnglish.symbolName) {
                 NavigationStack { MyEnglishView() }
             }
-            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis") {
+            Tab(AppTab.progress.title, systemImage: AppTab.progress.symbolName) {
                 NavigationStack { ProgressTabView() }
             }
         }

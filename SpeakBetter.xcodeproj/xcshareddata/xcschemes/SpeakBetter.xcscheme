@@ -72,6 +72,17 @@
                ReferencedContainer = "container:Packages/SpeakBetterKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "InfrastructureTests"
+               BuildableName = "InfrastructureTests"
+               BlueprintName = "InfrastructureTests"
+               ReferencedContainer = "container:Packages/SpeakBetterKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

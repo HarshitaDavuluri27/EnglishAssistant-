@@ -12,6 +12,7 @@ public actor FakeAudioRecorder: AudioRecordingService {
     public private(set) var cancelCount = 0
     public private(set) var stopCount = 0
     public private(set) var discarded: [RecordedAudio] = []
+    public private(set) var startCount = 0
     private var isRecording = false
     private var continuations: [AsyncStream<AudioSessionEvent>.Continuation] = []
 
@@ -40,7 +41,10 @@ public actor FakeAudioRecorder: AudioRecordingService {
         if let prepareError { throw prepareError }
     }
 
-    public func start() async throws { isRecording = true }
+    public func start() async throws {
+        isRecording = true
+        startCount += 1
+    }
 
     public func currentLevel() async -> Float? { isRecording ? level : nil }
 
@@ -77,6 +81,7 @@ public actor FakeAudioRecorder: AudioRecordingService {
     public var hasEventListeners: Bool { !continuations.isEmpty }
 
     public func setRecordedDuration(_ duration: TimeInterval) { recordedDuration = duration }
+    public func setLevel(_ level: Float) { self.level = level }
 }
 
 public actor FakeSpeechRecognizer: SpeechRecognitionProvider {
@@ -84,6 +89,7 @@ public actor FakeSpeechRecognizer: SpeechRecognitionProvider {
     public var currentAvailability: SpeechAvailability
     public var availabilityAfterSetup: SpeechAvailability
     public private(set) var transcribeCount = 0
+    public private(set) var lastLocale: Locale?
 
     public init(
         result: Result<String, TranscriptionIssue>,
@@ -104,6 +110,7 @@ public actor FakeSpeechRecognizer: SpeechRecognitionProvider {
 
     public func transcribe(_ audio: RecordedAudio, locale: Locale) async throws -> Transcript {
         transcribeCount += 1
+        lastLocale = locale
         // Like the real engines, give up when the calling task is cancelled.
         if Task.isCancelled { throw TranscriptionIssue.failed("cancelled") }
         switch result {

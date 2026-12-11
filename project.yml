@@ -82,3 +82,4 @@ schemes:
         - package: SpeakBetterKit/DomainTests
         - package: SpeakBetterKit/DesignSystemTests
         - package: SpeakBetterKit/FeaturesTests
+        - package: SpeakBetterKit/InfrastructureTests

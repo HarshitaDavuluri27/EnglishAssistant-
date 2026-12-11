@@ -107,6 +107,7 @@ swift test
 ## For developers
 
 * Architecture and decisions: [`docs/architecture.md`](docs/architecture.md).
+* Which test checks which requirement: [`docs/test-plan.md`](docs/test-plan.md).
 * Minimum iOS: 26.0. Swift 6. SwiftUI with Observation. No third-party dependencies.
 * The Xcode project is generated from `project.yml` with
   [XcodeGen](https://github.com/yonaskolb/XcodeGen) and committed, so you only need

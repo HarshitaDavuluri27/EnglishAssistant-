@@ -1,0 +1,86 @@
+# Requirements and their tests
+
+Each requirement from the SpeakBetter product and architecture plan that this
+first slice covers, and the tests that check it. Run them all with **⌘U** in
+Xcode, or `swift test` in `Packages/SpeakBetterKit`.
+
+Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests`,
+`Tests/InfrastructureTests`.
+
+## Navigation
+
+| Requirement | Tests |
+| --- | --- |
+| Five tabs in order: Today, Practice, Learn, My English, Progress | `TabRequirementTests` |
+| Practice covers small talk, social life, networking, workplace, leadership, free speech and delivery | `ScenarioRequirementTests.practiceCoversThePlansCategories`, `ScenarioCatalogueTests.everyCategoryHasAScenario` |
+| Original offline prompts, including the weekend example with a follow-up question | `ScenarioRequirementTests` |
+| Today recommends the next exercise, avoiding recent ones | `ScenarioCatalogueTests.recommendationSkipsRecentScenarios`, `AppModelTests` |
+
+## Daily routine and mastery
+
+| Requirement | Tests |
+| --- | --- |
+| 5 min conversation, 3 grammar, 5 listening, 3 revision | `DailyPlanTests.standardRoutine` |
+| 10-minute day: one conversation, one correction, one recall | `DailyPlanTests.shortDay` |
+| The plan adapts to available time | `DailyPlanTests.planFitsAvailableTime`, `RoutineAndMasteryRequirementTests`, `AppModelRequirementTests.todayPlanFollowsTheLearnersTime` |
+| New → guided repetition → recall → application → mastered | `MasteryTests`, `RoutineAndMasteryRequirementTests.stagesAreOrdered` |
+| Mastered needs 3 correct unprompted uses in different sessions, with a later review | `MasteryTests.threeUnpromptedUsesAcrossDaysIsMastered`, `sameSessionDoesNotCountTwice`, `needsALaterReview` |
+| A read-aloud is never evidence of mastery | `MasteryTests.readAloudIsNeverMastery` |
+| Natural English examples from the plan | `RoutineAndMasteryRequirementTests.naturalEnglishExamplesMatchThePlan` |
+
+## Recording state machine
+
+| Requirement | Tests |
+| --- | --- |
+| Idle → permission → preparing → recording → stopping → transcribing → analysing → report | `RecordingStateMachineTests.happyPathReachesAnalysing`, `analysedProducesReport`, `RecordingModelTests.fullTurnProducesReportAndSavesSession` |
+| Every other phase/event combination is ignored | `StateMachineCoverageTests.onlyAllowedTransitionsHappen` (all 140 pairs) |
+| Permission asked when needed; refusal handled; never records without it | `RecordingModelTests.askingForPermissionWhenUndetermined`, `refusedPermissionShowsDeniedState`, `PipelineRequirementTests.refusedMicrophoneNeverStartsRecording` |
+| Interruption keeps what was said, including the transcript | `RecordingModelTests.interruptionKeepsWhatWasSaid`, `PipelineRequirementTests.lostHeadsetStopsAndKeepsTheTake` |
+| Media services reset | `PipelineRequirementTests.audioServicesResetLosesTheTakeSafely` |
+| Cancellation, and late results after cancelling | `RecordingModelTests.cancelDiscardsTheRecording`, `RecordingStateMachineTests.lateResultsAfterCancelAreIgnored`, `PipelineRequirementTests.cancelledRecordingIsNotSaved` |
+| Accidental taps and quick taps | `RecordingModelTests.accidentalTapIsTooShort`, `quickTapReleasedBeforeStartStillStops` |
+| Silence and noisy/quiet input produce a warning, not a score | `PipelineRequirementTests.quietInputIsFlagged`, `SpeechMetricsTests.lowLevelsAreFlaggedAsPossibleSilence` |
+| Retry after a failure | `PipelineRequirementTests.canTryAgainAfterAFailure`, `RecordingStateMachineTests.canRetryAfterDenial` |
+| Missing speech assets and every other transcription problem still give an honest report | `PipelineRequirementTests.everyTranscriptionProblemStillGivesAnHonestReport` (6 cases), `emptyTranscriptIsReportedAsNoSpeech` |
+| en-GB speech | `PipelineRequirementTests.speechIsRecognisedInBritishEnglish`, `ProfileRequirementTests.defaultsFollowThePlan` |
+| Speech model download and permission flow | `RecordingModelTests.speechSetupUpdatesAvailability`, `PipelineRequirementTests.speechPermissionFlow` |
+| VoiceOver users can start and stop without holding | `RecordingModelTests.toggleWorksForVoiceOver` |
+| Replay the original recording | `PipelineRequirementTests.replayPlaysTheLearnersOwnRecording` |
+
+## Quality constraints
+
+| Requirement | Tests |
+| --- | --- |
+| Raw transcript and audio kept separately from corrections | `QualityConstraintTests.sessionKeepsTheRawTranscriptAndAudio` |
+| Never manufacture timestamps or pause counts | `SpeechMetricsTests.longPausesNeedRealTimings`, `QualityConstraintTests.partialTimingsGiveNoPauseCount` |
+| Never manufacture filler counts; fillers are a lower bound | `SpeechMetricsTests.missingTranscriptGivesNoLanguageNumbers`, `QualityConstraintTests.fillerDetectionMatchesWholeWordsOnly`, `fillersAreAlwaysMarkedAsALowerBound` |
+| Low-quality signals return "unavailable" or a warning | `SpeechMetricsTests.noPaceForShortRecordings`, `QualityConstraintTests.paceIsMeasuredFromFiveSeconds` |
+| No CEFR level from a single recording | `ProfileRequirementTests.defaultsFollowThePlan` |
+
+## Local storage and privacy
+
+| Requirement | Tests |
+| --- | --- |
+| Sessions and profile stored locally (SwiftData) | `SwiftDataRepositoryTests` (runs on macOS) |
+| Newest first, no duplicates, exact round trip | `SwiftDataRepositoryTests.sessionsComeBackNewestFirstAndLimited`, `savingTwiceUpdatesInsteadOfDuplicating`, `QualityConstraintTests.sessionSurvivesStorageRoundTrip` |
+| Deletion removes the audio too | `SwiftDataRepositoryTests.deletingASessionDeletesItsAudio`, `AudioFileStoreTests.deleteRemovesTheFile`, `AppModelTests` |
+| Unsaved recordings don't pile up | `RecordingModelTests.tooShortRecordingIsDeleted`, `PipelineRequirementTests.saveFailureStillShowsTheReportAndKeepsAudioForReplay` |
+| Storage problems are explained, not hidden | `AppModelRequirementTests.storageProblemsAreExplainedNotHidden`, `storageWarningIsCarriedToTheApp` |
+
+## Design system and accessibility
+
+| Requirement | Tests |
+| --- | --- |
+| Brand colours from the plan | `TokenTests.brandColoursMatchThePlan` |
+| Text contrast (WCAG AA) in light and dark mode | `TokenTests.textPairsMeetWCAGAAInLightMode`, `textPairsMeetWCAGAAInDarkMode` |
+| Dark mode values for every colour | `DesignRequirementTests.everyColourHasADarkModeValue` |
+| 44-point minimum tap targets | `TokenTests.tapTargetIsAtLeast44Points` |
+| Text as well as colour for status | `CopyRequirementTests.everyQualityFlagHasTextAndAnIcon` |
+| Plain-English message for every state | `CopyRequirementTests` |
+| Readable on wide screens (iPhone Duo unfolded) | `DesignRequirementTests.readableWidthSuitsWideScreens` |
+
+## Not covered by unit tests
+
+These need a real device or UI tests and are checked by hand for now: the
+SwiftUI layouts, real microphone recording, real Apple speech recognition, and
+the iPhone Duo's unfolded layout. The CI build compiles all of them.

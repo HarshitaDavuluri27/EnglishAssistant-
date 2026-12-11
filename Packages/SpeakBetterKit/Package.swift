@@ -33,5 +33,6 @@ let package = Package(
         .testTarget(name: "DomainTests", dependencies: ["Domain"]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
         .testTarget(name: "FeaturesTests", dependencies: ["Features", "Domain"]),
+        .testTarget(name: "InfrastructureTests", dependencies: ["Infrastructure", "Domain"]),
     ]
 )
