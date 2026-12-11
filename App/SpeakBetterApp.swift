@@ -19,12 +19,7 @@ struct SpeakBetterApp: App {
         if UserDefaults.standard.bool(forKey: AppConstants.demoModeKey) {
             return .preview()
         }
-        let store: AudioFileStore
-        do {
-            store = try AudioFileStore.makeDefault()
-        } catch {
-            store = AudioFileStore(directory: FileManager.default.temporaryDirectory)
-        }
+        let store = AudioFileStore.makeWithFallback()
 
         let storage: LearnerStorage
         do {

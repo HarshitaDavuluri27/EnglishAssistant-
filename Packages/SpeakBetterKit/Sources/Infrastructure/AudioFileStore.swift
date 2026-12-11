@@ -1,29 +1,32 @@
 import Foundation
+import Domain
 
 /// Where recordings live: a private folder in Application Support, protected by
 /// iOS Data Protection. Audio files are never altered after recording.
 public struct AudioFileStore: Sendable {
     public let directory: URL
+    private let files: any FileStorage
 
-    public init(directory: URL) {
+    public init(directory: URL, files: any FileStorage = FileManagerStorage()) {
         self.directory = directory
+        self.files = files
     }
 
-    public static func makeDefault() throws -> AudioFileStore {
-        let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let directory = base.appendingPathComponent("Recordings", isDirectory: true)
-        var attributes: [FileAttributeKey: Any] = [:]
-        #if os(iOS)
-        // Readable only while the phone is unlocked, except files already open,
-        // so a recording in progress survives the screen locking.
-        attributes[.protectionKey] = FileProtectionType.completeUnlessOpen
-        #endif
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: attributes)
-        return AudioFileStore(directory: directory)
+    /// The Recordings folder in Application Support.
+    public static func makeDefault(files: any FileStorage = FileManagerStorage()) throws -> AudioFileStore {
+        let directory = try files.applicationSupportDirectory().appending(path: "Recordings", directoryHint: .isDirectory)
+        try files.createProtectedDirectory(at: directory)
+        return AudioFileStore(directory: directory, files: files)
+    }
+
+    /// The Recordings folder, or the temporary folder if Application Support can't be
+    /// used, so recording still works (the files just won't outlive the app).
+    public static func makeWithFallback(files: any FileStorage = FileManagerStorage()) -> AudioFileStore {
+        (try? makeDefault(files: files)) ?? AudioFileStore(directory: files.temporaryDirectory, files: files)
     }
 
     public func url(for fileName: String) -> URL {
-        directory.appendingPathComponent(fileName, isDirectory: false)
+        directory.appending(path: fileName, directoryHint: .notDirectory)
     }
 
     public func newFileName() -> String {
@@ -31,6 +34,6 @@ public struct AudioFileStore: Sendable {
     }
 
     public func delete(fileName: String) {
-        try? FileManager.default.removeItem(at: url(for: fileName))
+        try? files.removeItem(at: url(for: fileName))
     }
 }

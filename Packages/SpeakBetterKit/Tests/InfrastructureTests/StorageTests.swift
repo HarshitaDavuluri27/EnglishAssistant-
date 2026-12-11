@@ -3,33 +3,80 @@ import Testing
 @testable import Domain
 @testable import Infrastructure
 
-@Suite("Plan: recordings are stored as files and can be deleted")
-struct AudioFileStoreTests {
-    func makeStore() throws -> AudioFileStore {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("SpeakBetterTests-\(UUID())", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return AudioFileStore(directory: dir)
+/// Records what was asked of the file system, without touching the disk.
+final class InMemoryFileStorage: FileStorage, @unchecked Sendable {
+    // Guarded by `lock`: tests call in from several tasks.
+    private let lock = NSLock()
+    private var _protectedDirectories: [URL] = []
+    private var _removed: [URL] = []
+    let supportDirectory: URL?
+
+    init(supportDirectory: URL? = URL(filePath: "/support", directoryHint: .isDirectory)) {
+        self.supportDirectory = supportDirectory
     }
 
-    @Test func newFilesAreUniqueM4A() throws {
-        let store = try makeStore()
+    struct Unavailable: Error {}
+
+    var protectedDirectories: [URL] { lock.withLock { _protectedDirectories } }
+    var removed: [URL] { lock.withLock { _removed } }
+
+    func applicationSupportDirectory() throws -> URL {
+        guard let supportDirectory else { throw Unavailable() }
+        return supportDirectory
+    }
+
+    var temporaryDirectory: URL { URL(filePath: "/tmp", directoryHint: .isDirectory) }
+
+    func createProtectedDirectory(at url: URL) throws {
+        lock.withLock { _protectedDirectories.append(url) }
+    }
+
+    func removeItem(at url: URL) throws {
+        lock.withLock { _removed.append(url) }
+    }
+}
+
+@Suite("Plan: recordings are stored as files and can be deleted")
+struct AudioFileStoreTests {
+    @Test func newFilesAreUniqueM4A() {
+        let store = AudioFileStore(directory: URL(filePath: "/r", directoryHint: .isDirectory), files: InMemoryFileStorage())
         let a = store.newFileName(), b = store.newFileName()
         #expect(a != b)
         #expect(a.hasSuffix(".m4a"))
     }
 
-    @Test func filesLiveInTheRecordingsFolder() throws {
-        let store = try makeStore()
-        #expect(store.url(for: "x.m4a").deletingLastPathComponent().standardizedFileURL == store.directory.standardizedFileURL)
+    @Test func recordingsLiveInAProtectedFolderInApplicationSupport() throws {
+        let files = InMemoryFileStorage()
+        let store = try AudioFileStore.makeDefault(files: files)
+        #expect(store.directory.path() == "/support/Recordings/")
+        #expect(files.protectedDirectories == [store.directory])
+        #expect(store.url(for: "x.m4a").deletingLastPathComponent() == store.directory)
     }
 
-    @Test func deleteRemovesTheFile() throws {
-        let store = try makeStore()
-        let url = store.url(for: "x.m4a")
-        try Data([1, 2, 3]).write(to: url)
+    @Test func fallsBackToTheTemporaryFolder() {
+        let store = AudioFileStore.makeWithFallback(files: InMemoryFileStorage(supportDirectory: nil))
+        #expect(store.directory.path() == "/tmp/")
+    }
+
+    @Test func deleteRemovesTheFile() {
+        let files = InMemoryFileStorage()
+        let store = AudioFileStore(directory: URL(filePath: "/r", directoryHint: .isDirectory), files: files)
         store.delete(fileName: "x.m4a")
-        #expect(!FileManager.default.fileExists(atPath: url.path))
-        store.delete(fileName: "missing.m4a") // no crash
+        #expect(files.removed == [store.url(for: "x.m4a")])
+    }
+}
+
+@Suite("FileManager adapter")
+struct FileManagerStorageTests {
+    @Test func createsFoldersAndRemovesFiles() throws {
+        let storage = FileManagerStorage()
+        let dir = storage.temporaryDirectory.appending(path: "SpeakBetterTests-\(UUID())", directoryHint: .isDirectory)
+        try storage.createProtectedDirectory(at: dir)
+        let file = dir.appending(path: "x.m4a")
+        try Data([1, 2, 3]).write(to: file)
+        try storage.removeItem(at: file)
+        #expect(!FileManager.default.fileExists(atPath: file.path()))
+        try storage.removeItem(at: dir)
     }
 }
 
@@ -79,17 +126,16 @@ struct SwiftDataRepositoryTests {
     }
 
     @Test func deletingASessionDeletesItsAudio() async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("SpeakBetterTests-\(UUID())", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let store = AudioFileStore(directory: dir)
+        let files = InMemoryFileStorage()
+        let store = AudioFileStore(directory: URL(filePath: "/r", directoryHint: .isDirectory), files: files)
         let repo = try makeRepository(store: store)
         let s = session(0, file: "take.m4a")
-        try Data([0]).write(to: store.url(for: "take.m4a"))
         try await repo.save(s)
         try await repo.deleteSession(id: s.id)
         #expect(try await repo.recentSessions(limit: 10).isEmpty)
-        #expect(!FileManager.default.fileExists(atPath: store.url(for: "take.m4a").path))
+        #expect(files.removed == [store.url(for: "take.m4a")])
         try await repo.deleteSession(id: UUID()) // unknown id is harmless
+        #expect(files.removed.count == 1)
     }
 
     @Test func myEnglishExpressionsPersistAndDelete() async throws {
