@@ -277,14 +277,15 @@ public struct LevelRoadmap: Equatable, Sendable {
     /// - Parameter progressInCurrentLevel: 0...1, how far through the current level the
     ///   learner already is (from `SkillProgress.fraction`).
     public init(current: CEFRLevel, target: CEFRLevel, dailyMinutes: Int, progressInCurrentLevel: Double = 0) {
+        let minutes = max(dailyMinutes, 1)
         self.current = current
         self.target = target
-        self.dailyMinutes = max(dailyMinutes, 1)
+        self.dailyMinutes = minutes
         var milestones: [Milestone] = []
         var hours = Self.hoursPerLevel * (1 - min(max(progressInCurrentLevel, 0), 1))
         var level = current
         while level < target, let next = level.next {
-            milestones.append(Milestone(level: next, weeksFromNow: Self.weeks(hours: hours, dailyMinutes: self.dailyMinutes)))
+            milestones.append(Milestone(level: next, weeksFromNow: Self.weeks(hours: hours, dailyMinutes: minutes)))
             hours += Self.hoursPerLevel
             level = next
         }
