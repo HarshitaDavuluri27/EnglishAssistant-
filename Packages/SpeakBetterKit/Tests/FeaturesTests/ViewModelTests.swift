@@ -119,13 +119,6 @@ struct CatalogueViewModelTests {
         #expect(vm.sections.map(\.category) == [.workplace])
     }
 
-    @Test func learnLinksToTheBritishCouncilAndMarksComingSoon() {
-        let vm = LearnViewModel()
-        #expect(vm.lessonsURL.host() == "learnenglish.britishcouncil.org")
-        #expect(vm.areas.map(\.title) == ["Grammar", "Listening", "Vocabulary", "Quizzes"])
-        #expect(vm.areas.allSatisfy { !$0.isAvailable })
-    }
-
     @Test func myEnglishShowsExamplesWithTheirStage() {
         let vm = MyEnglishViewModel()
         #expect(vm.cards.count == NaturalEnglishExamples.all.count)

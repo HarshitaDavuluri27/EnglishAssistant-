@@ -57,6 +57,19 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 | Low-quality signals return "unavailable" or a warning | `SpeechMetricsTests.noPaceForShortRecordings`, `QualityConstraintTests.paceIsMeasuredFromFiveSeconds` |
 | No CEFR level from a single recording | `ProfileRequirementTests.defaultsFollowThePlan` |
 
+## Learn tab
+
+| Requirement | Tests |
+| --- | --- |
+| LearnEnglish lessons by CEFR level and skill, at the learner's level plus one stretch level | `LearnViewModelTests.b1LearnerSeesTheirLevelThenAStretchLevel`, `skillFilterUsesThatSkillsOwnLevel`, `levelCanBeChosenByHand` |
+| Lessons open at the original source, with attribution; nothing copied | `LearnViewModelTests.everyLessonLinkOpensAtItsRealSource`, `LessonDetailViewModelTests.lessonsOpenAtTheSourceWithAttribution` |
+| Manual "Done" marking, shown in the list | `LessonDetailViewModelTests.markingDoneSavesTheCompletion`, `LearnViewModelTests.doneLessonsAreMarkedWithTheirDate`, `returningFromALessonPicksUpNewCompletions` |
+| Listening self-ratings count towards the listening level; other lessons don't | `LessonDetailViewModelTests.aRatedListeningLessonCountsTowardsListening`, `anEasierListeningLessonDoesNotCount` |
+| Follow-up questions from Apple Intelligence when available, built-in otherwise | `LessonDetailViewModelTests.withAppleIntelligenceQuestionsAreWrittenForTheLearner`, `withoutAModelTheCataloguesOwnQuestionsAreUsed`, `aFailingModelFallsBackToBuiltInQuestions` |
+| Grammar check with corrections that quote the learner, never claiming "no mistakes" without a model | `AnswerViewModelTests.modelFeedbackShowsCorrectionsUpgradesAndAPolishedAnswer`, `withoutAModelTheBuiltInCheckSaysItCantJudgeGrammar` |
+| Beyond C1: authentic BBC and Guardian material | `LearnViewModelTests.belowC1TheRoadToC2ShowsAuthenticBritishMaterial`, `atC1TheListMovesOnToAuthenticMaterial` |
+| C1 to C2 challenges, generated or offline, always pitched at C1 or above | `ChallengeTasksTests` (8), `ChallengeViewModelTests` (4) |
+
 ## Local storage and privacy
 
 | Requirement | Tests |

@@ -45,7 +45,18 @@ public struct ViewModelFactory {
     }
 
     public func makePractice() -> PracticeViewModel { PracticeViewModel() }
-    public func makeLearn() -> LearnViewModel { LearnViewModel() }
+    public func makeLearn() -> LearnViewModel {
+        LearnViewModel(profiles: dependencies.profiles, lessons: dependencies.stores.lessons,
+                       status: dependencies.coaching.status, calendar: dependencies.calendar)
+    }
+
+    public func makeLessonDetail(_ lesson: ExternalLesson) -> LessonDetailViewModel {
+        LessonDetailViewModel(lesson: lesson, dependencies: dependencies)
+    }
+
+    public func makeChallenge(kind: ChallengeKind?) -> ChallengeViewModel {
+        ChallengeViewModel(kind: kind, dependencies: dependencies)
+    }
     public func makeMyEnglish() -> MyEnglishViewModel { MyEnglishViewModel() }
     public func makeProgress() -> ProgressViewModel { ProgressViewModel(sessions: dependencies.sessions) }
 
