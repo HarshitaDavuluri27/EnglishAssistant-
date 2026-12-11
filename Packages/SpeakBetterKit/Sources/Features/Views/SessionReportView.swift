@@ -7,6 +7,8 @@ struct SessionReportView: View {
     let viewModel: SessionReportViewModel
     let onPlay: () -> Void
     let onTryAgain: () -> Void
+    /// Opens "Improve and repeat". Nil when there are no words to improve.
+    var onImprove: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -44,6 +46,15 @@ struct SessionReportView: View {
                 Label(saveError, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
                     .foregroundStyle(Color.sbSecondaryText)
+            }
+
+            if let onImprove {
+                Button(action: onImprove) {
+                    Label("Improve and repeat", systemImage: "waveform.and.mic")
+                        .frame(maxWidth: .infinity, minHeight: Layout.minimumTapTarget)
+                }
+                .buttonStyle(.sbPrimary)
+                .accessibilityHint("Hear a more natural version in a British voice, then say it again")
             }
 
             HStack(spacing: Spacing.s) {

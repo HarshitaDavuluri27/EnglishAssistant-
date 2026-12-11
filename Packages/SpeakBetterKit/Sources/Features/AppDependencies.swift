@@ -148,21 +148,24 @@ public struct CoachingProviders: Sendable {
     }
 }
 
-/// Where results, lesson progress and writing are kept.
+/// Where results, lesson progress, writing and My English expressions are kept.
 public struct ProgressStores: Sendable {
     public var results: any PracticeResultRepository
     public var lessons: any LessonProgressRepository
     public var writing: any WritingRepository
+    public var expressions: any ExpressionRepository
 
-    public init(results: any PracticeResultRepository, lessons: any LessonProgressRepository, writing: any WritingRepository) {
+    public init(results: any PracticeResultRepository, lessons: any LessonProgressRepository, writing: any WritingRepository,
+                expressions: any ExpressionRepository = InMemoryProgressStore()) {
         self.results = results
         self.lessons = lessons
         self.writing = writing
+        self.expressions = expressions
     }
 
-    /// One adapter that stores all three.
-    public init(_ store: some PracticeResultRepository & LessonProgressRepository & WritingRepository) {
-        self.init(results: store, lessons: store, writing: store)
+    /// One adapter that stores everything.
+    public init(_ store: some PracticeResultRepository & LessonProgressRepository & WritingRepository & ExpressionRepository) {
+        self.init(results: store, lessons: store, writing: store, expressions: store)
     }
 
     public static func inMemory() -> ProgressStores { ProgressStores(InMemoryProgressStore()) }

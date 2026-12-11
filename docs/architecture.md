@@ -27,9 +27,10 @@ Features talks to the outside world only through the protocols in
 | `PracticeSessionView` | `PracticeSessionViewModel` | Push-to-talk turn; exposes `statusText`, `showsRetry`, `speechBanner`, `report`… |
 | `SessionReportView` | `SessionReportViewModel` | Formatted rows and warnings; "Not measured" when unknown |
 | `LearnView` | `LearnViewModel` | Areas and the British Council link |
-| `MyEnglishView` | `MyEnglishViewModel`, `MyEnglishLibraryViewModel` | Saved mistakes and expressions, then example cards, with mastery stage |
+| `MyEnglishView` | `MyEnglishLibraryViewModel` | Saved writing mistakes and expressions, saved spoken expressions, then examples (`MyEnglishViewModel`); listen and delete |
 | `WritingHomeView` | `WritingHomeViewModel` | Writing tasks at the level and one above, a generated task, recent writing |
 | `WritingPracticeView` | `WritingPracticeViewModel`, `WritingFeedbackViewModel`, `RewriteComparisonViewModel` | Write → feedback → save to My English → rewrite from memory → compare |
+| `ShadowingView` | `ShadowingViewModel` | Improve and repeat: better wording, en-GB voice, retry through a child `PracticeSessionViewModel`, side-by-side comparison |
 | `ProgressTabView` | `ProgressViewModel` | Rows ready to display; delete |
 
 Conventions:

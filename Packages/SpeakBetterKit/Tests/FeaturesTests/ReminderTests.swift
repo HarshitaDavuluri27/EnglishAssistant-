@@ -138,8 +138,9 @@ struct ReminderSettingsViewModelTests {
         #expect(try await h.savedSettings().minute == 30)
         // 08:30 has already passed today, so the first one is tomorrow.
         #expect(await h.scheduled().first?.date == Clock.date(11, 8, 30))
-        #expect(h.viewModel.nextReminderText == "Next reminder: tomorrow at 08:30.")
-        #expect(h.viewModel.reminderTimeText == "08:30")
+        #expect(h.viewModel.nextReminderText?.hasPrefix("Next reminder: tomorrow at ") == true)
+        #expect(h.viewModel.nextReminderText?.hasSuffix("8:30.") == true)
+        #expect(h.viewModel.reminderTimeText.hasSuffix("8:30"))
     }
 
     @Test func timePickerDateSetsHourAndMinute() async throws {

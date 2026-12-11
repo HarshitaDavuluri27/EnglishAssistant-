@@ -91,5 +91,22 @@ struct SwiftDataRepositoryTests {
         #expect(!FileManager.default.fileExists(atPath: store.url(for: "take.m4a").path))
         try await repo.deleteSession(id: UUID()) // unknown id is harmless
     }
+
+    @Test func myEnglishExpressionsPersistAndDelete() async throws {
+        let repository = try makeRepository()
+        var expression = SavedExpression(original: "on the weekend", alternative: "at the weekend", explanation: "British usage.")
+        try await repository.saveExpression(expression)
+        expression.uses.append(ExpressionUse(sessionID: UUID(), date: Date(), mode: .guidedRepetition, wasCorrect: true))
+        try await repository.saveExpression(expression)
+
+        let saved = try await repository.expressions()
+        #expect(saved.count == 1)
+        #expect(saved.first?.uses.count == 1)
+        // Expressions don't show up as results.
+        #expect(try await repository.results(limit: 10).isEmpty)
+
+        try await repository.deleteExpression(id: expression.id)
+        #expect(try await repository.expressions().isEmpty)
+    }
 }
 #endif

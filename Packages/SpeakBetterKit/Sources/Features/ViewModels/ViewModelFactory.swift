@@ -61,10 +61,6 @@ public struct ViewModelFactory {
         )
     }
 
-    public func makeMyEnglishLibrary() -> MyEnglishLibraryViewModel {
-        MyEnglishLibraryViewModel(repository: dependencies.myEnglish)
-    }
-
     public func makeWritingHome() -> WritingHomeViewModel {
         WritingHomeViewModel(profiles: dependencies.profiles, writing: dependencies.stores.writing,
                              coaching: dependencies.coaching, randomSeed: dependencies.randomSeed)
@@ -77,5 +73,16 @@ public struct ViewModelFactory {
 
     public func makePracticeSession(for scenario: Scenario) -> PracticeSessionViewModel {
         PracticeSessionViewModel(scenario: scenario, dependencies: dependencies)
+    }
+
+    /// "Improve and repeat" after a practice turn.
+    public func makeShadowing(original: SessionReport, scenario: Scenario, feedback: ConversationFeedback? = nil) -> ShadowingViewModel {
+        ShadowingViewModel(original: original, scenario: scenario, feedback: feedback, dependencies: dependencies)
+    }
+
+    /// My English with the learner's saved expressions.
+    public func makeMyEnglishLibrary() -> MyEnglishLibraryViewModel {
+        MyEnglishLibraryViewModel(repository: dependencies.myEnglish, expressions: dependencies.stores.expressions,
+                                  synthesis: dependencies.synthesis)
     }
 }

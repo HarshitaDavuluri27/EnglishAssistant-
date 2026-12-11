@@ -161,7 +161,7 @@ public struct FixedLanguageModelStatus: LanguageModelStatusService {
     public func availability() async -> LanguageModelAvailability { value }
 }
 
-public actor InMemoryProgressStore: PracticeResultRepository, LessonProgressRepository, WritingRepository {
+public actor InMemoryProgressStore: PracticeResultRepository, LessonProgressRepository, WritingRepository, ExpressionRepository {
     private var storedResults: [PracticeResult]
     private var storedCompletions: [LessonCompletion]
     private var storedSubmissions: [WritingSubmission]
@@ -197,6 +197,20 @@ public actor InMemoryProgressStore: PracticeResultRepository, LessonProgressRepo
 
     public func submissions(limit: Int) async throws -> [WritingSubmission] {
         Array(storedSubmissions.sorted { $0.date > $1.date }.prefix(limit))
+    }
+
+    // My English. Newest change first.
+    private var storedExpressions: [SavedExpression] = []
+
+    public func expressions() async throws -> [SavedExpression] { storedExpressions }
+
+    public func saveExpression(_ expression: SavedExpression) async throws {
+        storedExpressions.removeAll { $0.id == expression.id }
+        storedExpressions.insert(expression, at: 0)
+    }
+
+    public func deleteExpression(id: UUID) async throws {
+        storedExpressions.removeAll { $0.id == id }
     }
 }
 
