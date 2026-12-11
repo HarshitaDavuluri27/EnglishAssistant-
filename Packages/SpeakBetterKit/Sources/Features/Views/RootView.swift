@@ -11,6 +11,9 @@ public struct RootView: View {
     @State private var progress: ProgressViewModel
     @State private var levels: LevelsViewModel
     @State private var generator: ScenarioGeneratorViewModel
+    @State private var reminders: ReminderSettingsViewModel
+    @State private var showsReminders = false
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(dependencies: AppDependencies) {
         let factory = ViewModelFactory(dependencies: dependencies)
@@ -19,12 +22,13 @@ public struct RootView: View {
         _progress = State(initialValue: factory.makeProgress())
         _levels = State(initialValue: factory.makeLevels())
         _generator = State(initialValue: factory.makeScenarioGenerator())
+        _reminders = State(initialValue: factory.makeReminderSettings())
     }
 
     public var body: some View {
         TabView {
             Tab(AppTab.today.title, systemImage: AppTab.today.symbolName) {
-                NavigationStack { TodayView(viewModel: today, levels: levels).scenarioDestination() }
+                NavigationStack { TodayView(viewModel: today, levels: levels).scenarioDestination().reminderSettingsButton(isPresented: $showsReminders) }
             }
             Tab(AppTab.practice.title, systemImage: AppTab.practice.symbolName) {
                 NavigationStack { PracticeView(viewModel: factory.makePractice(), generator: generator).scenarioDestination() }
@@ -42,6 +46,14 @@ public struct RootView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tint(Color.sbAccent)
         .environment(\.viewModelFactory, factory)
+        // Today reloads afterwards so it never saves an out-of-date profile over the new settings.
+        .sheet(isPresented: $showsReminders, onDismiss: { Task { await today.load() } }) {
+            NavigationStack { ReminderSettingsView(viewModel: reminders) }
+        }
+        // Re-plan reminders on launch and whenever the app comes back: the day may have changed.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { Task { await reminders.appBecameActive() } }
+        }
     }
 }
 
