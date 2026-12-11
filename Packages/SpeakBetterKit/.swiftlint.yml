@@ -1,16 +1,18 @@
-# SwiftLint rules for SpeakBetter. The Xcode build runs them on every target through
-# the SwiftLint build tool plugin (see Packages/SpeakBetterKit/Package.swift and
-# project.yml), so violations show up in Xcode and fail CI.
+# SwiftLint rules for SpeakBetter. Every package target runs them through the
+# SwiftLint build tool plugin (see Package.swift), which looks for this file in the
+# package folder, so violations show up in Xcode and fail the build. CI also lints
+# the app shell (App/) with these rules.
 #
-# Run by hand from the repo root: swiftlint --strict
+# Run by hand from this folder:  swiftlint --strict
+# and for the app shell:          swiftlint --strict --config .swiftlint.yml ../../App
 
 included:
-  - App
-  - Packages/SpeakBetterKit/Sources
-  - Packages/SpeakBetterKit/Tests
+  - Sources
+  - Tests
+  - ../../App
 excluded:
-  - Packages/SpeakBetterKit/.build
-  - Packages/SpeakBetterKit/Sources/Features/Strings.swift   # generated from Localizable.strings
+  - .build
+  - Sources/Features/Strings.swift   # generated from Localizable.strings
 
 opt_in_rules:
   - force_unwrapping

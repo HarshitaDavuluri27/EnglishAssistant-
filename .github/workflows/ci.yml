@@ -35,11 +35,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tail -n 200
 
-      # The whole repo, app shell included, with warnings treated as errors. Uses the
+      # The package and the app shell, with warnings treated as errors. Uses the
       # SwiftLint binary the package plugin already downloaded, so the version matches.
       - name: SwiftLint (strict)
+        working-directory: Packages/SpeakBetterKit
         run: |
-          SWIFTLINT=$(find Packages/SpeakBetterKit/.build/artifacts -type f -name swiftlint -perm -u+x | head -n 1)
+          SWIFTLINT=$(find .build/artifacts -type f -name swiftlint -perm -u+x | head -n 1)
           if [ -z "$SWIFTLINT" ]; then brew install swiftlint; SWIFTLINT=swiftlint; fi
           "$SWIFTLINT" version
           "$SWIFTLINT" lint --strict
