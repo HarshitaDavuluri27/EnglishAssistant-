@@ -1,8 +1,5 @@
 #if canImport(SwiftUI)
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 import Domain
 import DesignSystem
 
@@ -17,9 +14,9 @@ struct ReminderSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Daily reminder", isOn: enabledBinding)
+                Toggle(Strings.Reminders.dailyReminder, isOn: enabledBinding)
                 if viewModel.showsOptions {
-                    DatePicker("Time", selection: timeBinding, displayedComponents: .hourAndMinute)
+                    DatePicker(Strings.Reminders.time, selection: timeBinding, displayedComponents: .hourAndMinute)
                 }
             } footer: {
                 Text(viewModel.dailyExplanation)
@@ -27,7 +24,7 @@ struct ReminderSettingsView: View {
 
             if viewModel.showsOptions {
                 Section {
-                    Toggle("Nudge after a missed day", isOn: nudgeBinding)
+                    Toggle(Strings.Reminders.nudgeAfterAMissedDay, isOn: nudgeBinding)
                 } footer: {
                     Text(viewModel.nudgeExplanation)
                 }
@@ -39,7 +36,7 @@ struct ReminderSettingsView: View {
                         .foregroundStyle(Color.sbPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if viewModel.showsOpenSettings, let url = notificationSettingsURL {
-                        Button("Open Settings") { openURL(url) }
+                        Button(Strings.Reminders.openSettings) { openURL(url) }
                     }
                 }
             }
@@ -58,10 +55,10 @@ struct ReminderSettingsView: View {
             }
         }
         .tint(Color.sbAccent)
-        .navigationTitle("Reminders")
+        .navigationTitle(Strings.Reminders.reminders)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
+                Button(Strings.Reminders.done) { dismiss() }
             }
         }
         .task { await viewModel.load() }
@@ -83,13 +80,7 @@ struct ReminderSettingsView: View {
         Binding(get: { viewModel.reminderTime }, set: { date in Task { await viewModel.setTime(date) } })
     }
 
-    private var notificationSettingsURL: URL? {
-        #if canImport(UIKit)
-        URL(string: UIApplication.openNotificationSettingsURLString)
-        #else
-        nil
-        #endif
-    }
+    private var notificationSettingsURL: URL? { SystemSettingsLinks.notifications }
 }
 
 /// A bell in the navigation bar that opens reminder settings.

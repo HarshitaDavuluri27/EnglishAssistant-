@@ -77,7 +77,7 @@ public enum LessonCatalogue {
 
     private static func lesson(_ path: String, _ title: String, _ level: CEFRLevel, _ skill: LessonSkill, focus: String,
                                keywords: [String] = [], speak: String, write: String, minutes: Int = 15) -> ExternalLesson {
-        ExternalLesson(id: "le." + path.replacingOccurrences(of: "/", with: "."), title: title, level: level, skill: skill,
+        ExternalLesson(id: "le." + path.replacing("/", with: "."), title: title, level: level, skill: skill,
                        url: URL(string: base + path)!, focus: focus, focusKeywords: keywords,
                        speakingQuestion: speak, writingQuestion: write, minutes: minutes, source: LessonSources.learnEnglish)
     }

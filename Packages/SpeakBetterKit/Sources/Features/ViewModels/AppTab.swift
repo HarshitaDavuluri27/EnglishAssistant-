@@ -8,11 +8,11 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .today: "Today"
-        case .practice: "Practice"
-        case .learn: "Learn"
-        case .myEnglish: "My English"
-        case .progress: "Progress"
+        case .today: Strings.Tabs.today
+        case .practice: Strings.Tabs.practice
+        case .learn: Strings.Tabs.learn
+        case .myEnglish: Strings.Tabs.myEnglish
+        case .progress: Strings.Tabs.progress
         }
     }
 

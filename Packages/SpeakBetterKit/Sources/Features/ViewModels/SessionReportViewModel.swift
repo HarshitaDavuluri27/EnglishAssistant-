@@ -16,7 +16,7 @@ public struct SessionReportViewModel: Equatable, Sendable {
         public var id: String { message }
     }
 
-    public static let notMeasured = "Not measured"
+    public static let notMeasured = Strings.Report.notMeasured
 
     public let transcriptText: String?
     public let transcriptionMessage: String?
@@ -29,11 +29,11 @@ public struct SessionReportViewModel: Equatable, Sendable {
         transcriptionMessage = report.transcript == nil ? report.transcriptionIssue?.message : nil
         let m = report.metrics
         rows = [
-            Row(title: "Length", value: Formatters.duration(m.duration)),
-            Row(title: "Words", value: m.wordCount.map(String.init) ?? Self.notMeasured),
-            Row(title: "Pace", value: m.wordsPerMinute.map { "\(Int($0)) words a minute" } ?? Self.notMeasured),
-            Row(title: "Fillers heard", value: m.transcribedFillerCount.map(String.init) ?? Self.notMeasured),
-            Row(title: "Long pauses", value: m.longPauseCount.map(String.init) ?? Self.notMeasured),
+            Row(title: Strings.Report.length, value: Formatters.duration(m.duration)),
+            Row(title: Strings.Report.words, value: m.wordCount.map(String.init) ?? Self.notMeasured),
+            Row(title: Strings.Report.pace, value: m.wordsPerMinute.map { Strings.Report.wordsAMinute(Int($0)) } ?? Self.notMeasured),
+            Row(title: Strings.Report.fillersHeard, value: m.transcribedFillerCount.map(String.init) ?? Self.notMeasured),
+            Row(title: Strings.Report.longPauses, value: m.longPauseCount.map(String.init) ?? Self.notMeasured),
         ]
         warnings = m.flags
             .sorted { $0.rawValue < $1.rawValue }

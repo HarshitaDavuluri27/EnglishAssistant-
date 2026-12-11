@@ -48,8 +48,8 @@ struct RecordButton: View {
         .sensoryFeedback(.start, trigger: isRecording) { _, new in new }
         .sensoryFeedback(.stop, trigger: isRecording) { old, _ in old }
         .accessibilityElement()
-        .accessibilityLabel(isRecording ? "Stop recording" : "Record your answer")
-        .accessibilityHint("Press and hold to speak and let go to finish. With VoiceOver, double-tap to start and double-tap again to stop.")
+        .accessibilityLabel(isRecording ? Strings.PracticeSession.stopRecording : Strings.PracticeSession.recordYourAnswer)
+        .accessibilityHint(Strings.PracticeSession.pressAndHoldToSpeak)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onToggle() }
     }

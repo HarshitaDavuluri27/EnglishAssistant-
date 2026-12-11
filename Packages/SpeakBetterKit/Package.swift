@@ -12,6 +12,7 @@ import PackageDescription
 //                  touches vendor frameworks.
 let package = Package(
     name: "SpeakBetterKit",
+    defaultLocalization: "en",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "Domain", targets: ["Domain"]),
@@ -22,7 +23,12 @@ let package = Package(
     targets: [
         .target(name: "Domain"),
         .target(name: "DesignSystem"),
-        .target(name: "Features", dependencies: ["Domain", "DesignSystem"]),
+        .target(
+            name: "Features",
+            dependencies: ["Domain", "DesignSystem"],
+            // User-facing text: Resources/en.lproj/Localizable.strings, read through `Strings`.
+            resources: [.process("Resources")]
+        ),
         .target(
             name: "Infrastructure",
             dependencies: ["Domain"],

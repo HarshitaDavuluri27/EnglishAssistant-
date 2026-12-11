@@ -27,7 +27,10 @@ public final class PracticeSessionViewModel {
     /// Coaching on the answer, shown under the report.
     public let coaching: SessionCoachingViewModel
 
-    private let dependencies: AppDependencies
+    private let audio: AudioServices
+    private let speech: SpeechServices
+    private let storage: LearnerStorage
+    private let context: AppContext
     private let analyzer: SessionAnalyzer
     private let meter = AudioLevelMeter()
     private var eventsTask: Task<Void, Never>?
@@ -41,17 +44,21 @@ public final class PracticeSessionViewModel {
 
     public init(
         scenario: Scenario,
-        dependencies: AppDependencies,
-        locale: Locale = Locale(identifier: "en-GB"),
+        recording: RecordingServices,
+        storage: LearnerStorage,
+        coaching: CoachingProviders,
+        context: AppContext,
+        locale: Locale = AppConstants.britishEnglish,
         analyzer: SessionAnalyzer = SessionAnalyzer()
     ) {
         self.scenario = scenario
-        self.dependencies = dependencies
+        self.audio = recording.audio
+        self.speech = recording.speech
+        self.storage = storage
+        self.context = context
         self.locale = locale
         self.analyzer = analyzer
-        self.coaching = SessionCoachingViewModel(
-            profiles: dependencies.profiles, sessions: dependencies.sessions, results: dependencies.stores.results,
-            coaching: dependencies.coaching, now: dependencies.now)
+        self.coaching = SessionCoachingViewModel(storage: storage, coaching: coaching, context: context)
     }
 
     // MARK: Presentation
@@ -72,7 +79,7 @@ public final class PracticeSessionViewModel {
         return false
     }
     public var elapsedText: String { Formatters.duration(elapsed) }
-    public var suggestedLengthText: String { "Aim for about \(scenario.suggestedSeconds) seconds." }
+    public var suggestedLengthText: String { Strings.PracticeSession.aimForAboutSeconds(scenario.suggestedSeconds) }
 
     public var report: SessionReportViewModel? {
         guard case .report(let report) = phase else { return nil }
@@ -93,7 +100,7 @@ public final class PracticeSessionViewModel {
 
     /// Loads the learner's speech locale and checks speech readiness.
     public func onAppear() async {
-        if let profile = try? await dependencies.profiles.loadProfile() {
+        if let profile = try? await storage.profiles.loadProfile() {
             locale = profile.speechLocale
         }
         await refreshSpeechAvailability()
@@ -108,13 +115,13 @@ public final class PracticeSessionViewModel {
     // MARK: Speech readiness
 
     public func refreshSpeechAvailability() async {
-        speechAvailability = await dependencies.speechSetup.availability(for: locale)
+        speechAvailability = await speech.setup.availability(for: locale)
     }
 
     /// Asks for speech permission or downloads the British English model.
     public func prepareSpeech() async {
         isPreparingSpeech = true
-        speechAvailability = await dependencies.speechSetup.makeReady(for: locale)
+        speechAvailability = await speech.setup.makeReady(for: locale)
         isPreparingSpeech = false
     }
 
@@ -140,9 +147,9 @@ public final class PracticeSessionViewModel {
         saveError = nil
         await discardUnsavedAudio()
 
-        var permission = await dependencies.microphonePermission.microphonePermission()
+        var permission = await audio.microphonePermission.microphonePermission()
         if permission == .undetermined {
-            permission = await dependencies.microphonePermission.requestMicrophonePermission() ? .granted : .denied
+            permission = await audio.microphonePermission.requestMicrophonePermission() ? .granted : .denied
         }
         guard attempt == thisAttempt else { return }
         guard permission == .granted else {
@@ -153,8 +160,8 @@ public final class PracticeSessionViewModel {
         send(.permissionGranted)
 
         do {
-            try await dependencies.recorder.prepare()
-            try await dependencies.recorder.start()
+            try await audio.recorder.prepare()
+            try await audio.recorder.start()
         } catch {
             guard attempt == thisAttempt else { return }
             pendingStop = false
@@ -162,10 +169,10 @@ public final class PracticeSessionViewModel {
             return
         }
         guard attempt == thisAttempt else {
-            await dependencies.recorder.cancel()
+            await audio.recorder.cancel()
             return
         }
-        send(.prepared(at: dependencies.now()))
+        send(.prepared(at: context.now()))
         startMonitoring()
 
         // The learner let go before the microphone was ready: stop straight away.
@@ -195,7 +202,7 @@ public final class PracticeSessionViewModel {
         stopMonitoring()
         pendingStop = false
         send(.cancelRequested)
-        await dependencies.recorder.cancel()
+        await audio.recorder.cancel()
         await discardUnsavedAudio()
     }
 
@@ -218,7 +225,7 @@ public final class PracticeSessionViewModel {
 
     public func playRecording() async {
         guard case .report(let report) = phase else { return }
-        try? await dependencies.playback.play(report.audio)
+        try? await audio.playback.play(report.audio)
     }
 
     // MARK: Private
@@ -241,14 +248,14 @@ public final class PracticeSessionViewModel {
 
         var audio: RecordedAudio
         do {
-            audio = try await dependencies.recorder.stop()
+            audio = try await self.audio.recorder.stop()
         } catch {
             guard attempt == thisAttempt else { return }
             send(.recordingFailed(error as? RecordingFailure ?? .recordingFailed(error.localizedDescription)))
             return
         }
         guard attempt == thisAttempt else {
-            await dependencies.recorder.discard(audio)
+            await self.audio.recorder.discard(audio)
             return
         }
         unsavedAudio = audio
@@ -262,7 +269,7 @@ public final class PracticeSessionViewModel {
 
         let outcome: TranscriptOutcome
         do {
-            outcome = .transcript(try await dependencies.transcription.transcribe(audio, locale: locale))
+            outcome = .transcript(try await speech.transcription.transcribe(audio, locale: locale))
         } catch {
             outcome = .unavailable(error as? TranscriptionIssue ?? .failed(error.localizedDescription))
         }
@@ -279,12 +286,12 @@ public final class PracticeSessionViewModel {
         var session = PracticeSession(report: report)
         session.scenario = scenario
         do {
-            try await dependencies.sessions.save(session)
+            try await storage.sessions.save(session)
             if attempt == thisAttempt { unsavedAudio = nil }
         } catch {
             // Keep the file for replay; it is deleted when the learner moves on.
             guard attempt == thisAttempt else { return }
-            saveError = "This attempt couldn't be saved: \(error.localizedDescription)"
+            saveError = Strings.PracticeSession.thisAttemptCouldntBeSaved(error.localizedDescription)
             return
         }
         guard attempt == thisAttempt else { return }
@@ -292,12 +299,12 @@ public final class PracticeSessionViewModel {
     }
 
     private func startMonitoring() {
-        meter.start(recorder: dependencies.recorder, now: dependencies.now) { [weak self] level, elapsed in
+        meter.start(recorder: audio.recorder, now: context.now) { [weak self] level, elapsed in
             guard let self else { return }
             if let level { self.inputLevel = level }
             self.elapsed = elapsed
         }
-        let events = dependencies.audioEvents.events()
+        let events = audio.events.events()
         eventsTask = Task { [weak self] in
             for await event in events {
                 guard let self else { return }
@@ -324,7 +331,7 @@ public final class PracticeSessionViewModel {
             attempt = UUID()
             stopMonitoring()
             send(.recordingFailed(.audioServicesReset))
-            await dependencies.recorder.cancel()
+            await audio.recorder.cancel()
         case .interruptionEnded:
             break
         }
@@ -333,7 +340,7 @@ public final class PracticeSessionViewModel {
     private func discardUnsavedAudio() async {
         guard let audio = unsavedAudio else { return }
         unsavedAudio = nil
-        await dependencies.recorder.discard(audio)
+        await self.audio.recorder.discard(audio)
     }
 
     @discardableResult

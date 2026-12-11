@@ -33,7 +33,7 @@ public final class WritingHomeViewModel {
         public var isRewrite: Bool
     }
 
-    public let title = "Writing"
+    public let title = Strings.WritingHome.writing
     public private(set) var level: CEFRLevel = .b1
     public private(set) var targetLevel: CEFRLevel = .c2
     public private(set) var sections: [Section] = []
@@ -49,16 +49,15 @@ public final class WritingHomeViewModel {
     private let coaching: CoachingProviders
     private let randomSeed: @Sendable () -> UInt64
 
-    public init(profiles: any ProfileRepository, writing: any WritingRepository, coaching: CoachingProviders,
-                randomSeed: @escaping @Sendable () -> UInt64) {
-        self.profiles = profiles
-        self.writing = writing
+    public init(storage: LearnerStorage, coaching: CoachingProviders, context: AppContext) {
+        self.profiles = storage.profiles
+        self.writing = storage.progress.writing
         self.coaching = coaching
-        self.randomSeed = randomSeed
+        self.randomSeed = context.randomSeed
         sections = Self.sections(for: level)
     }
 
-    public var levelText: String { "Your writing level: \(level.title). Goal: \(targetLevel.rawValue)." }
+    public var levelText: String { Strings.WritingHome.yourWritingLevelGoal(level.title, targetLevel.rawValue) }
 
     /// What the feedback will cover on this iPhone, in plain words.
     public var feedbackNote: String { WritingCopy.feedbackNote(for: modelAvailability) }
@@ -76,7 +75,7 @@ public final class WritingHomeViewModel {
             history = try await writing.submissions(limit: 20).map(Self.historyRow)
             errorMessage = nil
         } catch {
-            errorMessage = "Your writing couldn't be loaded: \(error.localizedDescription)"
+            errorMessage = Strings.WritingHome.yourWritingCouldntBeLoaded(error.localizedDescription)
         }
         modelAvailability = await coaching.status.availability()
     }
@@ -93,7 +92,7 @@ public final class WritingHomeViewModel {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = "A new task couldn't be made right now. Pick one below instead."
+            errorMessage = Strings.WritingHome.aNewTaskCouldntBe
         }
     }
 
@@ -106,10 +105,10 @@ public final class WritingHomeViewModel {
         let stretch = tasks.filter { $0.level > working }
         var sections: [Section] = []
         if !atLevel.isEmpty {
-            sections.append(Section(id: "level", title: "At your level", subtitle: working.title, rows: atLevel.map(row)))
+            sections.append(Section(id: "level", title: Strings.WritingHome.atYourLevel, subtitle: working.title, rows: atLevel.map(row)))
         }
         if let next = stretch.first?.level {
-            sections.append(Section(id: "stretch", title: "Stretch yourself", subtitle: "\(next.title): a step towards your goal", rows: stretch.map(row)))
+            sections.append(Section(id: "stretch", title: Strings.WritingHome.stretchYourself, subtitle: Strings.WritingHome.aStepTowardsYourGoal(next.title), rows: stretch.map(row)))
         }
         return sections
     }
@@ -121,7 +120,7 @@ public final class WritingHomeViewModel {
 
     static func historyRow(_ submission: WritingSubmission) -> HistoryRow {
         HistoryRow(id: submission.id, title: submission.task.title, date: submission.date,
-                   detail: "\(submission.feedback?.wordCount ?? TextStatistics(text: submission.text).wordCount) words",
+                   detail: Strings.WritingHome.words(submission.feedback?.wordCount ?? TextStatistics(text: submission.text).wordCount),
                    resultTitle: submission.feedback?.overall.title, isRewrite: submission.rewriteOf != nil)
     }
 }
@@ -131,28 +130,28 @@ enum WritingCopy {
     static func feedbackNote(for availability: LanguageModelAvailability) -> String {
         switch availability {
         case .available:
-            "Apple Intelligence checks your grammar, vocabulary, tone and British phrasing, on your iPhone."
+            Strings.WritingHome.appleIntelligenceChecksYourGrammar
         case .notEnabled:
-            "Turn on Apple Intelligence in Settings for grammar and phrasing feedback. Until then you'll get length, organisation and vocabulary checks."
+            Strings.WritingHome.turnOnAppleIntelligenceIn
         case .notReady:
-            "Apple Intelligence is still getting ready. For now you'll get length, organisation and vocabulary checks."
+            Strings.WritingHome.appleIntelligenceIsStillGetting
         case .deviceNotEligible, .unavailable:
-            "Grammar and phrasing feedback needs Apple Intelligence, which isn't available on this iPhone. You'll get length, organisation and vocabulary checks."
+            Strings.WritingHome.grammarAndPhrasingFeedbackNeeds
         }
     }
 
     static func registerTitle(_ register: Register) -> String {
         switch register {
-        case .everyday: "Friendly"
-        case .professional: "Workplace"
-        case .formal: "Formal"
+        case .everyday: Strings.WritingHome.friendly
+        case .professional: Strings.WritingHome.workplace
+        case .formal: Strings.WritingHome.formal
         }
     }
 
     static func sourceNote(_ source: FeedbackSource) -> String {
         switch source {
-        case .onDeviceModel: "Checked by Apple Intelligence on your iPhone. It can be wrong, so trust your judgement too."
-        case .builtInRules: "Checked with the app's built-in rules. Grammar and phrasing weren't checked: that needs Apple Intelligence."
+        case .onDeviceModel: Strings.WritingHome.checkedByAppleIntelligenceOn
+        case .builtInRules: Strings.WritingHome.checkedWithTheAppsBuilt
         }
     }
 }

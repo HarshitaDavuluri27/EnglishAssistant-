@@ -21,7 +21,7 @@ public enum CorrectionKind: String, Codable, CaseIterable, Sendable {
 
     /// Accepts the model's wording, which may vary slightly.
     public init?(loose value: String) {
-        let key = value.lowercased().replacingOccurrences(of: " ", with: "")
+        let key = value.lowercased().replacing(" ", with: "")
         switch key {
         case "grammar": self = .grammar
         case "vocabulary", "wordchoice", "collocation": self = .vocabulary
@@ -231,7 +231,7 @@ public struct AnswerDraft: Equatable, Sendable {
         // An answer that misses the question can't be Effective, however polished.
         if !answersTheQuestion { grade = min(grade, .developing) }
         // Several grammar slips keep it below Strong.
-        if corrections.filter({ $0.kind == .grammar }).count >= 3 { grade = min(grade, .effective) }
+        if corrections.count(where: { $0.kind == .grammar }) >= 3 { grade = min(grade, .effective) }
         let improved = improvedAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
         return AnswerFeedback(
             answersTheQuestion: answersTheQuestion, usedFocus: usedFocus,

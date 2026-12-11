@@ -45,22 +45,21 @@ public final class WritingPracticeViewModel {
     private let myEnglish: any MyEnglishRepository
     private let now: @Sendable () -> Date
 
-    public init(task: WritingTask, level: CEFRLevel, coaching: CoachingProviders, writing: any WritingRepository,
-                results: any PracticeResultRepository, myEnglish: any MyEnglishRepository, now: @escaping @Sendable () -> Date) {
+    public init(task: WritingTask, level: CEFRLevel, storage: LearnerStorage, coaching: CoachingProviders, context: AppContext) {
         self.task = task
         self.level = level
         self.coaching = coaching
-        self.writing = writing
-        self.results = results
-        self.myEnglish = myEnglish
-        self.now = now
+        self.writing = storage.progress.writing
+        self.results = storage.progress.results
+        self.myEnglish = storage.myEnglish
+        self.now = context.now
     }
 
     // MARK: Presentation
 
     public var title: String { task.title }
     public var taskDetail: String { "\(task.genre.title) · \(WritingCopy.registerTitle(task.register)) · \(task.lengthText)" }
-    public var focusText: String { "Try to use: \(task.focus)." }
+    public var focusText: String { Strings.WritingPractice.tryToUse(task.focus) }
     public var feedbackNote: String { WritingCopy.feedbackNote(for: modelAvailability) }
 
     public var isChecking: Bool { phase == .checking || phase == .checkingRewrite }
@@ -78,11 +77,11 @@ public final class WritingPracticeViewModel {
     }
 
     public var wordCountText: String {
-        let count = wordCount == 1 ? "1 word" : "\(wordCount) words"
+        let count = wordCount == 1 ? Strings.WritingPractice.n1Word : Strings.WritingPractice.words(wordCount)
         return switch lengthStatus {
-        case .tooShort: "\(count). Aim for \(task.lengthText)."
-        case .withinRange: "\(count). Good length."
-        case .tooLong: "\(count). A little long: aim for \(task.lengthText)."
+        case .tooShort: Strings.WritingPractice.aimFor(count, task.lengthText)
+        case .withinRange: Strings.WritingPractice.goodLength(count)
+        case .tooLong: Strings.WritingPractice.aLittleLongAimFor(count, task.lengthText)
         }
     }
 
@@ -90,12 +89,12 @@ public final class WritingPracticeViewModel {
         !isChecking && (phase == .writing || phase == .rewriting) && wordCount >= Self.minimumWordsToCheck
     }
 
-    public var submitTitle: String { isRewriting ? "Check my rewrite" : "Check my writing" }
+    public var submitTitle: String { isRewriting ? Strings.WritingPractice.checkMyRewrite : Strings.WritingPractice.checkMyWriting }
 
     public var statusText: String? {
         switch phase {
         case .checking, .checkingRewrite:
-            modelAvailability.isAvailable ? "Apple Intelligence is reading your writing…" : "Checking your writing…"
+            modelAvailability.isAvailable ? Strings.WritingPractice.appleIntelligenceIsReadingYour : Strings.WritingPractice.checkingYourWriting
         default: nil
         }
     }
@@ -181,7 +180,7 @@ public final class WritingPracticeViewModel {
             try await myEnglish.saveEntry(entry)
             savedIDs.insert(sourceID)
         } catch {
-            errorMessage = "This couldn't be saved to My English: \(error.localizedDescription)"
+            errorMessage = Strings.WritingPractice.thisCouldntBeSavedTo(error.localizedDescription)
         }
     }
 
@@ -192,7 +191,7 @@ public final class WritingPracticeViewModel {
             result = try await coaching.writing.run { @Sendable coach in try await coach.feedback(on: text, task: task, level: level) }
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = "Your writing couldn't be checked: \(error.localizedDescription)"
+            errorMessage = Strings.WritingPractice.yourWritingCouldntBeChecked(error.localizedDescription)
             phase = rewriting ? .rewriting : .writing
             return
         }
@@ -209,7 +208,7 @@ public final class WritingPracticeViewModel {
                     rubric: result.overall, source: result.source, title: task.title))
             }
         } catch {
-            errorMessage = "Your feedback is below, but it couldn't be saved: \(error.localizedDescription)"
+            errorMessage = Strings.WritingPractice.yourFeedbackIsBelowBut(error.localizedDescription)
         }
 
         let presented = WritingFeedbackViewModel(text: text, feedback: result, task: task)

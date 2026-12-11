@@ -62,7 +62,7 @@ struct LessonDetailView: View {
 
     private var doneCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Finished?", subtitle: viewModel.ratingQuestion)
+            SectionHeader(Strings.LessonDetail.finished, subtitle: viewModel.ratingQuestion)
             if let done = viewModel.doneText {
                 StatusBadge(done, symbol: "checkmark.circle", tone: .growth)
             }
@@ -70,7 +70,7 @@ struct LessonDetailView: View {
                 HStack(spacing: Spacing.xs) { ratingButtons }
                 VStack(alignment: .leading, spacing: Spacing.xs) { ratingButtons }
             }
-            Button("Mark done without rating") {
+            Button(Strings.LessonDetail.markDoneWithoutRating) {
                 Task { await viewModel.markDone(rating: nil) }
             }
             .frame(minHeight: Layout.minimumTapTarget)
@@ -91,12 +91,12 @@ struct LessonDetailView: View {
 
     private var questionsSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader("Now use it", subtitle: viewModel.questionsLabel)
+            SectionHeader(Strings.LessonDetail.nowUseIt, subtitle: viewModel.questionsLabel)
             if let notice = viewModel.modelNotice {
                 Label(notice, systemImage: "sparkles").font(.footnote).foregroundStyle(Color.sbSecondaryText)
             }
             if viewModel.isLoadingQuestions && viewModel.questions.isEmpty {
-                ProgressView("Writing questions for you…")
+                ProgressView(Strings.LessonDetail.writingQuestionsForYou)
             }
             ForEach(viewModel.questions) { question in
                 if let answer = viewModel.answers[question.id] {
@@ -107,7 +107,7 @@ struct LessonDetailView: View {
             Button {
                 Task { await viewModel.loadQuestions() }
             } label: {
-                Label("Different questions", systemImage: "arrow.triangle.2.circlepath")
+                Label(Strings.LessonDetail.differentQuestions, systemImage: "arrow.triangle.2.circlepath")
                     .frame(minHeight: Layout.minimumTapTarget)
             }
             .disabled(viewModel.isLoadingQuestions)
@@ -123,7 +123,7 @@ private struct FollowUpQuestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            Label(question.mode == .spoken ? "Say it" : "Write it",
+            Label(question.mode == .spoken ? Strings.LessonDetail.sayIt : Strings.LessonDetail.writeIt,
                   systemImage: question.mode == .spoken ? "mic" : "pencil.line")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.sbAccent)
@@ -131,10 +131,10 @@ private struct FollowUpQuestionCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             if question.mode == .spoken {
                 NavigationLink(value: scenario) {
-                    Label("Answer aloud", systemImage: "mic.fill")
+                    Label(Strings.LessonDetail.answerAloud, systemImage: "mic.fill")
                 }
                 .buttonStyle(.sbPrimary)
-                Button(isTyping ? "Hide typed answer" : "Type my answer instead") { isTyping.toggle() }
+                Button(isTyping ? Strings.LessonDetail.hideTypedAnswer : Strings.LessonDetail.typeMyAnswerInstead) { isTyping.toggle() }
                     .frame(minHeight: Layout.minimumTapTarget)
             }
             if question.mode == .written || isTyping {
@@ -154,8 +154,8 @@ struct AnswerEditor: View {
             TextEditor(text: $answer.text)
                 .frame(minHeight: 120)
                 .padding(Spacing.xxs)
-                .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Color.sbSeparator, lineWidth: 1))
-                .accessibilityLabel("Your answer")
+                .overlay { RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Color.sbSeparator, lineWidth: 1) }
+                .accessibilityLabel(Strings.LessonDetail.yourAnswer)
             HStack {
                 Text(answer.wordCountText).font(.footnote).foregroundStyle(Color.sbSecondaryText)
                 Spacer()
@@ -164,7 +164,7 @@ struct AnswerEditor: View {
             Button {
                 Task { await answer.check() }
             } label: {
-                Label("Check my English", systemImage: "checkmark.bubble")
+                Label(Strings.LessonDetail.checkMyEnglish, systemImage: "checkmark.bubble")
             }
             .buttonStyle(.sbPrimary)
             .disabled(!answer.canCheck)
@@ -198,9 +198,9 @@ struct AnswerFeedbackView: View {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(correction.kindTitle).font(.footnote.weight(.semibold)).foregroundStyle(Color.sbSecondaryText)
                     Text(correction.original).strikethrough().foregroundStyle(Color.sbSecondaryText)
-                        .accessibilityLabel("You wrote: \(correction.original)")
+                        .accessibilityLabel(Strings.LessonDetail.youWrote(correction.original))
                     Text(correction.suggestion).fontWeight(.semibold).foregroundStyle(Color.sbPrimary)
-                        .accessibilityLabel("Better: \(correction.suggestion)")
+                        .accessibilityLabel(Strings.LessonDetail.better(correction.suggestion))
                     if !correction.explanation.isEmpty {
                         Text(correction.explanation).font(.footnote).foregroundStyle(Color.sbSecondaryText)
                     }
@@ -208,7 +208,7 @@ struct AnswerFeedbackView: View {
                 .padding(.vertical, Spacing.xxs)
             }
             if !feedback.upgrades.isEmpty {
-                Text("Richer words to try").font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
+                Text(Strings.LessonDetail.richerWordsToTry).font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
                 ForEach(feedback.upgrades) { upgrade in
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text("\(upgrade.original) → \(upgrade.upgrade)").foregroundStyle(Color.sbPrimary)
@@ -219,7 +219,7 @@ struct AnswerFeedbackView: View {
                 }
             }
             if let improved = feedback.improvedAnswer {
-                Text("Your answer, polished").font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
+                Text(Strings.LessonDetail.yourAnswerPolished).font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
                 Text(improved).font(.body).foregroundStyle(Color.sbPrimary).textSelection(.enabled)
             }
             Text(feedback.sourceText).font(.caption).foregroundStyle(Color.sbSecondaryText)

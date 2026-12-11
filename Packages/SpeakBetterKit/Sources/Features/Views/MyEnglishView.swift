@@ -62,11 +62,11 @@ struct ExpressionCard: View {
             Label(card.original, systemImage: "arrow.uturn.backward")
                 .font(.subheadline)
                 .foregroundStyle(Color.sbSecondaryText)
-                .accessibilityLabel("Instead of: \(card.original)")
+                .accessibilityLabel(Strings.MyEnglish.insteadOf(card.original))
             Label(card.alternative, systemImage: "checkmark.circle")
                 .font(.headline)
                 .foregroundStyle(Color.sbPrimary)
-                .accessibilityLabel("Try: \(card.alternative)")
+                .accessibilityLabel(Strings.MyEnglish.tryText(card.alternative))
             Text(card.explanation)
                 .font(.footnote)
                 .foregroundStyle(Color.sbSecondaryText)
@@ -83,14 +83,14 @@ struct ExpressionCard: View {
                             .frame(minHeight: Layout.minimumTapTarget)
                     }
                     .buttonStyle(.bordered)
-                    .accessibilityHint("Reads the better wording in a British voice")
+                    .accessibilityHint(Strings.MyEnglish.readsTheBetterWordingIn)
                 }
             }
         }
         .sbCard()
         .contextMenu {
             if let onDelete {
-                Button("Remove from My English", systemImage: "trash", role: .destructive, action: onDelete)
+                Button(Strings.MyEnglish.removeFromMyEnglish, systemImage: "trash", role: .destructive, action: onDelete)
             }
         }
     }

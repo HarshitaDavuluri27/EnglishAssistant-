@@ -82,7 +82,7 @@ public struct SeededGenerator: RandomNumberGenerator, Sendable {
 public enum QuoteMatcher {
     public static func normalised(_ text: String) -> String {
         text.lowercased()
-            .replacingOccurrences(of: "’", with: "'")
+            .replacing("’", with: "'")
             .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'")).inverted)
             .filter { !$0.isEmpty }
             .joined(separator: " ")

@@ -82,5 +82,5 @@ public struct RewriteComparison: Equatable, Sendable {
     }
 
     /// Corrections dealt with, either with the suggestion or another way.
-    public var resolvedCount: Int { items.filter { $0.outcome != .unchanged }.count }
+    public var resolvedCount: Int { items.count(where: { $0.outcome != .unchanged }) }
 }

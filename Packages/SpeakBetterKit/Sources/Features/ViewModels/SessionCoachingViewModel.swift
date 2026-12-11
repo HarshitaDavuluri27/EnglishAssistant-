@@ -31,13 +31,12 @@ public final class SessionCoachingViewModel {
     private let now: @Sendable () -> Date
     private var run = UUID()
 
-    public init(profiles: any ProfileRepository, sessions: any PracticeSessionRepository, results: any PracticeResultRepository,
-                coaching: CoachingProviders, now: @escaping @Sendable () -> Date) {
-        self.profiles = profiles
-        self.sessions = sessions
-        self.results = results
+    public init(storage: LearnerStorage, coaching: CoachingProviders, context: AppContext) {
+        self.profiles = storage.profiles
+        self.sessions = storage.sessions
+        self.results = storage.progress.results
         self.coaching = coaching
-        self.now = now
+        self.now = context.now
     }
 
     public var isWorking: Bool { state == .working }
@@ -71,7 +70,7 @@ public final class SessionCoachingViewModel {
         let style = scenario.coaching
         guard style != .none else { state = .notNeeded; return }
         guard let transcript = report.transcript, !transcript.isEmpty else {
-            state = .unavailable("There's no transcript this time, so there's no coaching. Your recording is saved and you can replay it.")
+            state = .unavailable(Strings.Coaching.theresNoTranscriptThisTime)
             return
         }
         state = .working
@@ -105,7 +104,7 @@ public final class SessionCoachingViewModel {
             do {
                 feedback = try await coaching.answers.run { try await $0.check(answer: text, context: answerContext) }
             } catch {
-                state = .unavailable("Your answer couldn't be checked this time. Your recording and transcript are saved.")
+                state = .unavailable(Strings.Coaching.yourAnswerCouldntBeChecked)
                 return
             }
             guard run == thisRun else { return }
@@ -126,7 +125,7 @@ public final class SessionCoachingViewModel {
             try await sessions.save(session)
             try await results.saveResult(result)
         } catch {
-            saveError = "The feedback couldn't be saved: \(error.localizedDescription)"
+            saveError = Strings.Coaching.theFeedbackCouldntBeSaved(error.localizedDescription)
         }
     }
 }
@@ -153,14 +152,14 @@ public struct ConversationPresentation: Equatable, Sendable {
     public var sourceText: String
 
     public init(_ feedback: ConversationFeedback) {
-        ratingTitle = "Keeping the conversation going: \(feedback.rubric.title)"
+        ratingTitle = Strings.Coaching.keepingTheConversationGoing(feedback.rubric.title)
         ratingIsPositive = feedback.rubric >= .effective
         switch feedback.questionsAsked.count {
-        case 0: questionsText = "No questions back to them"
-        case 1: questionsText = "1 question back: \u{201C}\(feedback.questionsAsked[0])\u{201D}"
-        default: questionsText = "\(feedback.questionsAsked.count) questions back"
+        case 0: questionsText = Strings.Coaching.noQuestionsBackToThem
+        case 1: questionsText = Strings.Coaching.n1QuestionBack(feedback.questionsAsked[0])
+        default: questionsText = Strings.Coaching.questionsBack(feedback.questionsAsked.count)
         }
-        detailText = feedback.detailCount == 1 ? "1 specific detail" : "\(feedback.detailCount) specific details"
+        detailText = feedback.detailCount == 1 ? Strings.Coaching.n1SpecificDetail : Strings.Coaching.specificDetails(feedback.detailCount)
         moments = feedback.moments.map {
             Moment(id: $0.id, title: $0.issue.title, quote: $0.quote, explanation: $0.explanation, betterExample: $0.betterExample)
         }
@@ -200,8 +199,8 @@ public struct AnswerPresentation: Equatable, Sendable {
         ratingTitle = feedback.rubric.title
         ratingIsPositive = feedback.rubric >= .effective
         focusText = switch feedback.usedFocus {
-        case true?: "You used \(focus)."
-        case false?: "Try to use \(focus) next time."
+        case true?: Strings.Coaching.youUsed(focus)
+        case false?: Strings.Coaching.tryToUseNextTime(focus)
         case nil: nil
         }
         comment = feedback.comment
@@ -218,8 +217,8 @@ public struct AnswerPresentation: Equatable, Sendable {
 public enum SpeakBetterFeatures {
     public static func sourceText(_ source: FeedbackSource) -> String {
         switch source {
-        case .onDeviceModel: "Feedback by Apple Intelligence on your iPhone, checked against what you actually said."
-        case .builtInRules: "Feedback from SpeakBetter's built-in checks. Apple Intelligence adds more detail where it's available."
+        case .onDeviceModel: Strings.Coaching.feedbackByAppleIntelligenceOn
+        case .builtInRules: Strings.Coaching.feedbackFromSpeakbettersBuiltIn
         }
     }
 }

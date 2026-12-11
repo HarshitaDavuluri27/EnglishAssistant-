@@ -146,7 +146,7 @@ public struct TextStatistics: Equatable, Sendable {
         let words = SpeechMetricsCalculator.words(in: text).map { $0.lowercased() }
         wordCount = words.count
         sentenceCount = max(ConversationSignals.split(text).count, wordCount > 0 ? 1 : 0)
-        paragraphCount = text.components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count
+        paragraphCount = text.components(separatedBy: "\n").count(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
         averageSentenceLength = sentenceCount > 0 ? Double(wordCount) / Double(sentenceCount) : 0
         lexicalVariety = wordCount > 0 ? Double(Set(words).count) / Double(wordCount) : 0
         let allLinkers = Self.linkers.values.flatMap { $0 }
@@ -297,7 +297,7 @@ public struct WritingDraft: Equatable, Sendable {
         if stats.wordCount < writingTask.minimumWords / 2 { scores[.task] = .needsPractice }
         else if stats.wordCount < writingTask.minimumWords { scores[.task] = min(scores[.task]!, .developing) }
         let corrections = FeedbackValidation.corrections(self.corrections, in: text, limit: 12)
-        if corrections.filter({ $0.kind == .grammar }).count >= 5 { scores[.grammar] = min(scores[.grammar]!, .developing) }
+        if corrections.count(where: { $0.kind == .grammar }) >= 5 { scores[.grammar] = min(scores[.grammar]!, .developing) }
         let clean: ([String]) -> [String] = { $0.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
         let paragraph = modelParagraph.trimmingCharacters(in: .whitespacesAndNewlines)
         return WritingFeedback(scores: scores, corrections: corrections,

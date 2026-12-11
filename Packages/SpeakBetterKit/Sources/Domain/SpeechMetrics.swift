@@ -69,7 +69,7 @@ public struct SpeechMetricsCalculator: Sendable {
         }
 
         let words = Self.words(in: transcript.text)
-        let fillers = words.filter { Self.fillerWords.contains($0) }.count
+        let fillers = words.count(where: { Self.fillerWords.contains($0) })
         if words.count < minimumWordsForAnalysis { flags.insert(.fewWords) }
         flags.insert(.fillersMayBeUndercounted)
 
@@ -91,7 +91,7 @@ public struct SpeechMetricsCalculator: Sendable {
     /// Lowercased words. Apostrophes stay inside words, so "I've" is one word.
     public static func words(in text: String) -> [String] {
         text.lowercased()
-            .replacingOccurrences(of: "’", with: "'")
+            .replacing("’", with: "'")
             .split { !($0.isLetter || $0.isNumber || $0 == "'") }
             .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
             .filter { !$0.isEmpty }
@@ -109,6 +109,6 @@ public struct SpeechMetricsCalculator: Sendable {
         }
         guard timed.count == segments.count, timed.count >= 2 else { return nil }
         let sorted = timed.sorted { $0.0 < $1.0 }
-        return zip(sorted, sorted.dropFirst()).filter { $1.0 - $0.1 >= longPauseThreshold }.count
+        return zip(sorted, sorted.dropFirst()).count(where: { previous, next in next.0 - previous.1 >= longPauseThreshold })
     }
 }

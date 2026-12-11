@@ -26,10 +26,10 @@ public final class ScenarioGeneratorViewModel {
     public private(set) var engineNote = ""
     public var selectedCategory: ScenarioCategory?
 
-    public let title = "A new conversation"
-    public let subtitle = "A fresh situation every time: a place, a person and a topic, at your level."
+    public let title = Strings.Practice.aNewConversation
+    public let subtitle = Strings.Practice.aFreshSituationEveryTime
     public let choices: [CategoryChoice] = [
-        CategoryChoice(title: "Surprise me", category: nil),
+        CategoryChoice(title: Strings.Practice.surpriseMe, category: nil),
         CategoryChoice(title: ScenarioCategory.britishLife.title, category: .britishLife),
         CategoryChoice(title: ScenarioCategory.smallTalk.title, category: .smallTalk),
         CategoryChoice(title: ScenarioCategory.socialLife.title, category: .socialLife),
@@ -43,13 +43,12 @@ public final class ScenarioGeneratorViewModel {
     private let randomSeed: @Sendable () -> UInt64
     private var level: CEFRLevel = .b1
 
-    public init(profiles: any ProfileRepository, generators: Preferred<any ScenarioGenerator>,
-                status: any LanguageModelStatusService, randomSeed: @escaping @Sendable () -> UInt64) {
+    public init(profiles: any ProfileRepository, coaching: CoachingProviders, context: AppContext) {
         self.profiles = profiles
-        self.generators = generators
-        self.status = status
-        self.randomSeed = randomSeed
-        levelText = "Pitched at \(level.title)"
+        self.generators = coaching.scenarios
+        self.status = coaching.status
+        self.randomSeed = context.randomSeed
+        levelText = Strings.Practice.pitchedAt(level.title)
     }
 
     public var scenario: Scenario? {
@@ -58,7 +57,7 @@ public final class ScenarioGeneratorViewModel {
     }
 
     public var isGenerating: Bool { state == .generating }
-    public var buttonTitle: String { scenario == nil ? "Create a scenario" : "Another one" }
+    public var buttonTitle: String { scenario == nil ? Strings.Practice.createAScenario : Strings.Practice.anotherOne }
 
     public var errorMessage: String? {
         if case .failed(let message) = state { return message }
@@ -68,17 +67,17 @@ public final class ScenarioGeneratorViewModel {
     /// Where the scenario came from, in plain words.
     public var sourceText: String? {
         guard case .generated(let source) = scenario?.origin else { return nil }
-        return source == .onDeviceModel ? "Written for you by Apple Intelligence on your iPhone" : "Mixed from SpeakBetter's built-in situations"
+        return source == .onDeviceModel ? Strings.Practice.writtenForYouByApple : Strings.Practice.mixedFromSpeakbettersBuiltIn
     }
 
     public func load() async {
         if let profile = try? await profiles.loadProfile() {
             level = profile.level(for: .speaking)
         }
-        levelText = "Pitched at \(level.title)"
+        levelText = Strings.Practice.pitchedAt(level.title)
         engineNote = await status.availability().isAvailable
-            ? "Uses Apple Intelligence on your iPhone."
-            : "Apple Intelligence isn't available, so SpeakBetter mixes its own situations. They still change every time."
+            ? Strings.Practice.usesAppleIntelligenceOnYour
+            : Strings.Practice.appleIntelligenceIsntAvailableSo
     }
 
     public func generate() async {
@@ -88,7 +87,7 @@ public final class ScenarioGeneratorViewModel {
             let scenario = try await generators.run { try await $0.scenario(for: recipe) }
             state = .ready(scenario)
         } catch {
-            state = .failed("A scenario couldn't be made just now. Please try again.")
+            state = .failed(Strings.Practice.aScenarioCouldntBeMade)
         }
     }
 }

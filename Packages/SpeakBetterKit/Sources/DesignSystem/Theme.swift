@@ -115,7 +115,7 @@ public struct StatusBadge: View {
             .padding(.horizontal, Spacing.xs)
             .padding(.vertical, Spacing.xxs)
             .background(tint.opacity(0.22), in: Capsule())
-            .overlay(Capsule().strokeBorder(tint, lineWidth: 1))
+            .overlay { Capsule().strokeBorder(tint, lineWidth: 1) }
     }
 }
 

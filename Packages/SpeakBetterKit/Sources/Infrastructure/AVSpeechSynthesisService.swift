@@ -60,7 +60,7 @@ public final class AVSpeechSynthesisService: SpeechSynthesisService {
     }
 
     nonisolated static func languageCode(_ locale: Locale) -> String {
-        locale.identifier.replacingOccurrences(of: "_", with: "-")
+        locale.identifier.replacing("_", with: "-")
     }
 
     static func bestVoice(for locale: Locale) -> AVSpeechSynthesisVoice? {

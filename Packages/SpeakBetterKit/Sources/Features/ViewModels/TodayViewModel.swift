@@ -20,7 +20,7 @@ public final class TodayViewModel {
     public private(set) var planRows: [PlanRow] = []
     public private(set) var planSummary = ""
     public private(set) var recommendedScenario: Scenario
-    public private(set) var badge = ProgressBadge(text: "Nothing practised yet today", symbolName: "circle.dashed", isPositive: false)
+    public private(set) var badge = ProgressBadge(text: Strings.Today.nothingPractisedYetToday, symbolName: "circle.dashed", isPositive: false)
     public private(set) var errorMessage: String?
     public let storageWarning: String?
 
@@ -33,22 +33,14 @@ public final class TodayViewModel {
     private let calendar: Calendar
     private var profile = LearningProfile.default
 
-    public init(
-        profiles: any ProfileRepository,
-        sessions: any PracticeSessionRepository,
-        scenarios: [Scenario] = ScenarioCatalogue.all,
-        now: @escaping @Sendable () -> Date,
-        calendar: Calendar,
-        storageWarning: String? = nil,
-        results: (any PracticeResultRepository)? = nil
-    ) {
-        self.profiles = profiles
-        self.sessions = sessions
-        self.results = results
+    public init(storage: LearnerStorage, context: AppContext, scenarios: [Scenario] = ScenarioCatalogue.all) {
+        self.profiles = storage.profiles
+        self.sessions = storage.sessions
+        self.results = storage.progress.results
         self.scenarios = scenarios
-        self.now = now
-        self.calendar = calendar
-        self.storageWarning = storageWarning
+        self.now = context.now
+        self.calendar = context.calendar
+        self.storageWarning = storage.warning
         self.recommendedScenario = scenarios.first ?? ScenarioCatalogue.all[0]
         applyPlan()
     }
@@ -63,13 +55,13 @@ public final class TodayViewModel {
             let level = profile.level(for: .speaking)
             let suitable = scenarios.filter { ($0.level ?? .b1) <= (level.next ?? level) }
             recommendedScenario = suitable.first { !recentIDs.contains($0.id) } ?? suitable.first ?? scenarios.first ?? recommendedScenario
-            let today = recent.filter { calendar.isDate($0.startedAt, inSameDayAs: now()) }.count
+            let today = recent.count(where: { calendar.isDate($0.startedAt, inSameDayAs: now()) })
             badge = today > 0
-                ? ProgressBadge(text: "\(today) practised today", symbolName: "checkmark.circle", isPositive: true)
-                : ProgressBadge(text: "Nothing practised yet today", symbolName: "circle.dashed", isPositive: false)
+                ? ProgressBadge(text: Strings.Today.practisedToday(today), symbolName: "checkmark.circle", isPositive: true)
+                : ProgressBadge(text: Strings.Today.nothingPractisedYetToday, symbolName: "circle.dashed", isPositive: false)
             errorMessage = nil
         } catch {
-            errorMessage = "Your saved practice couldn't be loaded: \(error.localizedDescription)"
+            errorMessage = Strings.Today.yourSavedPracticeCouldntBe(error.localizedDescription)
         }
         applyPlan()
     }
@@ -80,14 +72,14 @@ public final class TodayViewModel {
         do {
             try await profiles.saveProfile(profile)
         } catch {
-            errorMessage = "Your daily time couldn't be saved: \(error.localizedDescription)"
+            errorMessage = Strings.Today.yourDailyTimeCouldntBe(error.localizedDescription)
         }
     }
 
     private func applyPlan() {
         let focus = FocusSkillChooser.focusSkill(profile: profile, results: history)
         let plan = DailyPlanBuilder.plan(availableMinutes: profile.dailyMinutes, focus: focus)
-        planRows = plan.map { PlanRow(title: $0.activity.title, minutesText: "\($0.minutes) min") }
-        planSummary = "\(DailyPlanBuilder.totalMinutes(plan)) minutes"
+        planRows = plan.map { PlanRow(title: $0.activity.title, minutesText: Strings.Today.min($0.minutes)) }
+        planSummary = Strings.Today.minutes(DailyPlanBuilder.totalMinutes(plan))
     }
 }

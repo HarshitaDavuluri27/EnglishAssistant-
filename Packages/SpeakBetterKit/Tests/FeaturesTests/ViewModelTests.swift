@@ -17,7 +17,7 @@ private func session(daysAgo: Double, scenario: String = "smalltalk.weekend", wp
 @Suite("MVVM: Today view model")
 struct TodayViewModelTests {
     func make(_ repository: some ProfileRepository & PracticeSessionRepository) -> TodayViewModel {
-        TodayViewModel(profiles: repository, sessions: repository, now: { Date() }, calendar: .current)
+        TodayViewModel(storage: testStorage(repository), context: AppContext())
     }
 
     @Test func showsTheStandardPlanBeforeLoading() {
@@ -57,7 +57,7 @@ struct TodayViewModelTests {
 
     @Test func storageWarningComesFromTheFactory() {
         var deps = AppDependencies.preview()
-        deps.storageWarning = "Can't save"
+        deps.storage.warning = "Can't save"
         #expect(ViewModelFactory(dependencies: deps).makeToday().storageWarning == "Can't save")
     }
 }

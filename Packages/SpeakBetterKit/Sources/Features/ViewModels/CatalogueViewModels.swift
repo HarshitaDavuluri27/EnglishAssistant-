@@ -40,8 +40,8 @@ public struct MyEnglishViewModel: Sendable {
         }
     }
 
-    public let title = "Natural British English"
-    public let subtitle = "Examples to get you started. Corrections you save from feedback appear above."
+    public let title = Strings.Practice.naturalBritishEnglish
+    public let subtitle = Strings.Practice.examplesToGetYouStarted
     public let cards: [Card]
 
     public init(expressions: [SavedExpression] = NaturalEnglishExamples.all, evaluator: MasteryEvaluator = MasteryEvaluator()) {

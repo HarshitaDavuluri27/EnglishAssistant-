@@ -32,7 +32,7 @@ public struct LearningProfile: Codable, Equatable, Sendable {
         dailyMinutes: Int = 16,
         levelEstimate: CEFRLevel? = nil,
         weakAreas: [SkillArea] = [],
-        speechLocaleIdentifier: String = "en-GB",
+        speechLocaleIdentifier: String = AppConstants.britishEnglishIdentifier,
         hasCompletedOnboarding: Bool = false,
         skillLevels: [LanguageSkill: CEFRLevel] = [:],
         targetLevel: CEFRLevel = .c2,

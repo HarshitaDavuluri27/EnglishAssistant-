@@ -14,7 +14,7 @@ struct SessionCoachingView: View {
         case .working:
             HStack(spacing: Spacing.s) {
                 ProgressView()
-                Text("Looking at how the conversation went…").foregroundStyle(Color.sbSecondaryText)
+                Text(Strings.Coaching.lookingAtHowTheConversation).foregroundStyle(Color.sbSecondaryText)
             }
             .font(.subheadline)
             .sbCard()
@@ -36,7 +36,7 @@ struct ConversationFeedbackCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader("Conversation", subtitle: "Did your answer give them something to pick up?")
+            SectionHeader(Strings.Coaching.conversation, subtitle: Strings.Coaching.didYourAnswerGiveThem)
             StatusBadge(presentation.ratingTitle, symbol: presentation.ratingIsPositive ? "checkmark.circle" : "arrow.up.circle",
                         tone: presentation.ratingIsPositive ? .growth : .improve)
             Label(presentation.questionsText, systemImage: "questionmark.bubble").font(.subheadline)
@@ -50,7 +50,7 @@ struct ConversationFeedbackCard: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(moment.title).font(.headline).foregroundStyle(Color.sbPrimary)
                     if let quote = moment.quote {
-                        Text("You said: \u{201C}\(quote)\u{201D}").font(.subheadline).italic()
+                        Text(Strings.Coaching.youSaid(quote)).font(.subheadline).italic()
                     }
                     Text(moment.explanation).font(.subheadline).foregroundStyle(Color.sbSecondaryText)
                     Label(moment.betterExample, systemImage: "lightbulb").font(.subheadline).foregroundStyle(Color.sbPrimary)
@@ -60,11 +60,11 @@ struct ConversationFeedbackCard: View {
 
             if let reply = presentation.betterReply {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("A reply that keeps it going").font(.headline).foregroundStyle(Color.sbPrimary)
+                    Text(Strings.Coaching.aReplyThatKeepsIt).font(.headline).foregroundStyle(Color.sbPrimary)
                     Text(reply).font(.body).textSelection(.enabled)
                 }
             }
-            Label("Next try: \(presentation.retryFocus)", systemImage: "arrow.counterclockwise")
+            Label(Strings.Coaching.nextTry(presentation.retryFocus), systemImage: "arrow.counterclockwise")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.sbPrimary)
             Text(presentation.sourceText).font(.caption).foregroundStyle(Color.sbSecondaryText)
@@ -78,7 +78,7 @@ struct AnswerFeedbackCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader("Your English", subtitle: "Grammar and word choice")
+            SectionHeader(Strings.Coaching.yourEnglish, subtitle: Strings.Coaching.grammarAndWordChoice)
             StatusBadge(presentation.ratingTitle, symbol: presentation.ratingIsPositive ? "checkmark.circle" : "arrow.up.circle",
                         tone: presentation.ratingIsPositive ? .growth : .improve)
             if let focus = presentation.focusText {
@@ -99,7 +99,7 @@ struct AnswerFeedbackCard: View {
             }
             ForEach(presentation.upgrades) { row in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("Instead of \u{201C}\(row.original)\u{201D}, try \u{201C}\(row.upgrade)\u{201D}").font(.subheadline)
+                    Text(Strings.Coaching.insteadOfTry(row.original, row.upgrade)).font(.subheadline)
                     if !row.example.isEmpty {
                         Text(row.example).font(.footnote).italic().foregroundStyle(Color.sbSecondaryText)
                     }
@@ -108,7 +108,7 @@ struct AnswerFeedbackCard: View {
             }
             if let improved = presentation.improvedAnswer {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("Your answer, polished").font(.headline).foregroundStyle(Color.sbPrimary)
+                    Text(Strings.Coaching.yourAnswerPolished).font(.headline).foregroundStyle(Color.sbPrimary)
                     Text(improved).textSelection(.enabled)
                 }
             }

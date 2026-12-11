@@ -144,7 +144,7 @@ public struct BritishPhrasebook: Sendable {
     }
 
     static func range(of phrase: String, in text: String) -> Range<String.Index>? {
-        let normalisedApostrophes = NSRegularExpression.escapedPattern(for: phrase).replacingOccurrences(of: "'", with: "['\u{2019}]")
+        let normalisedApostrophes = NSRegularExpression.escapedPattern(for: phrase).replacing("'", with: "['\u{2019}]")
         guard let regex = try? NSRegularExpression(pattern: "\\b" + normalisedApostrophes + "\\b", options: [.caseInsensitive]),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
         else { return nil }

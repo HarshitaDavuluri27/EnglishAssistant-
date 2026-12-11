@@ -22,13 +22,13 @@ public final class MyEnglishLibraryViewModel {
     /// The card being read aloud.
     public private(set) var speakingCardID: UUID?
     public let examples: MyEnglishViewModel
-    public let emptyText = "Nothing saved yet. Save corrections and expressions from your feedback and they'll appear here."
+    public let emptyText = Strings.MyEnglish.nothingSavedYetSaveCorrections
 
     private let entries: (any MyEnglishRepository)?
     private let expressionStore: (any ExpressionRepository)?
     private let synthesis: any SpeechSynthesisService
     private let evaluator: MasteryEvaluator
-    private let locale = Locale(identifier: "en-GB")
+    private let locale = AppConstants.britishEnglish
 
     /// Full library: writing entries, spoken expressions and examples.
     public init(repository: any MyEnglishRepository, expressions: (any ExpressionRepository)? = nil,
@@ -54,14 +54,14 @@ public final class MyEnglishLibraryViewModel {
     public var loadError: String? { errorMessage }
     public var isEmpty: Bool { sections.isEmpty && ownCards.isEmpty }
     public var hasOwnExpressions: Bool { !ownCards.isEmpty }
-    public var title: String { "Natural British English" }
+    public var title: String { Strings.MyEnglish.naturalBritishEnglish }
     public var subtitle: String {
         isEmpty
-            ? "Examples to get you started. Save corrections after practice and they'll appear here."
-            : "Your own English, from your practice."
+            ? Strings.MyEnglish.examplesToGetYouStarted
+            : Strings.MyEnglish.yourOwnEnglishFromYour
     }
-    public var ownSectionTitle: String { "Your expressions" }
-    public var examplesSectionTitle: String { isEmpty ? "Examples" : "More examples" }
+    public var ownSectionTitle: String { Strings.MyEnglish.yourExpressions }
+    public var examplesSectionTitle: String { isEmpty ? Strings.MyEnglish.examples : Strings.MyEnglish.moreExamples }
 
     public func load() async {
         errorMessage = nil
@@ -73,14 +73,14 @@ public final class MyEnglishLibraryViewModel {
                     return cards.isEmpty ? nil : Section(id: kind.rawValue, title: kind.title, cards: cards)
                 }
             } catch {
-                errorMessage = "Your saved English couldn't be loaded: \(error.localizedDescription)"
+                errorMessage = Strings.MyEnglish.yourSavedEnglishCouldntBe(error.localizedDescription)
             }
         }
         if let expressionStore {
             do {
                 ownCards = try await expressionStore.expressions().map(card)
             } catch {
-                errorMessage = "Your expressions couldn't be loaded: \(error.localizedDescription)"
+                errorMessage = Strings.MyEnglish.yourExpressionsCouldntBeLoaded(error.localizedDescription)
             }
         }
     }
@@ -99,7 +99,7 @@ public final class MyEnglishLibraryViewModel {
                 ownCards.removeAll { $0.id == id }
             }
         } catch {
-            errorMessage = "This couldn't be deleted: \(error.localizedDescription)"
+            errorMessage = Strings.MyEnglish.thisCouldntBeDeleted(error.localizedDescription)
         }
     }
 

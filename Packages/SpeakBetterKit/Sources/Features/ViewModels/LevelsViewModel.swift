@@ -41,7 +41,7 @@ public final class LevelsViewModel {
     public private(set) var needsLevelChoice = false
     public private(set) var errorMessage: String?
 
-    public let estimateNote = "Estimates use the common guide of about 200 hours of guided practice per level. Everyone is different, so treat them as a rough plan, not a promise."
+    public let estimateNote = Strings.Levels.estimatesUseTheCommonGuide
     public let choosableLevels: [CEFRLevel] = CEFRLevel.allCases
     public let targetChoices: [CEFRLevel] = [.b2, .c1, .c2]
 
@@ -55,19 +55,17 @@ public final class LevelsViewModel {
     private var history: [PracticeResult] = []
 
     public init(
-        profiles: any ProfileRepository,
-        results: any PracticeResultRepository,
+        storage: LearnerStorage,
+        context: AppContext,
         policy: LevelProgressPolicy = LevelProgressPolicy(),
-        checkSchedule: LevelCheckSchedule = LevelCheckSchedule(),
-        now: @escaping @Sendable () -> Date,
-        calendar: Calendar
+        checkSchedule: LevelCheckSchedule = LevelCheckSchedule()
     ) {
-        self.profiles = profiles
-        self.results = results
+        self.profiles = storage.profiles
+        self.results = storage.progress.results
         self.policy = policy
         self.checkSchedule = checkSchedule
-        self.now = now
-        self.calendar = calendar
+        self.now = context.now
+        self.calendar = context.calendar
         rebuild()
     }
 
@@ -77,7 +75,7 @@ public final class LevelsViewModel {
             history = try await results.results(limit: 500)
             errorMessage = nil
         } catch {
-            errorMessage = "Your levels couldn't be loaded: \(error.localizedDescription)"
+            errorMessage = Strings.Levels.yourLevelsCouldntBeLoaded(error.localizedDescription)
         }
         rebuild()
     }
@@ -136,7 +134,7 @@ public final class LevelsViewModel {
             try await profiles.saveProfile(profile)
             errorMessage = nil
         } catch {
-            errorMessage = "Your change couldn't be saved: \(error.localizedDescription)"
+            errorMessage = Strings.Levels.yourChangeCouldntBeSaved(error.localizedDescription)
         }
     }
 
@@ -155,17 +153,17 @@ public final class LevelsViewModel {
             var suggested: CEFRLevel?
             switch progress.suggestion {
             case .readyToMoveUp(let next) where level < profile.targetLevel:
-                suggestionText = "You're consistently doing well. Ready to move up to \(next.rawValue)?"
+                suggestionText = Strings.Levels.youreConsistentlyDoingWellReady(next.rawValue)
                 suggested = next
             case .considerEasierLevel(let previous):
-                suggestionText = "This level feels tough at the moment. Practising at \(previous.rawValue) for a while could build confidence."
+                suggestionText = Strings.Levels.thisLevelFeelsToughAt(previous.rawValue)
                 suggested = previous
             default:
                 break
             }
             let progressText = level >= profile.targetLevel
-                ? "You've reached your \(profile.targetLevel.rawValue) goal"
-                : "\(progress.goodResults) of \(progress.needed) recent tasks at Effective or better"
+                ? Strings.Levels.youveReachedYourGoal(profile.targetLevel.rawValue)
+                : Strings.Levels.ofRecentTasksAtEffective(progress.goodResults, progress.needed)
             return SkillRow(skill: skill, title: skill.title, symbolName: skill.symbolName, levelTitle: level.title, level: level,
                             description: LevelDescriptors.description(of: level, for: skill),
                             progress: level >= profile.targetLevel ? 1 : progress.fraction,
@@ -174,34 +172,34 @@ public final class LevelsViewModel {
 
         // The roadmap follows the skill furthest from the target: that's what sets the pace.
         let focus = FocusSkillChooser.focusSkill(profile: profile, results: history)
-        focusSkillText = "Extra time today goes to \(focus.title.lowercased()), your skill with the most room to grow."
+        focusSkillText = Strings.Levels.extraTimeTodayGoesTo(focus.title.lowercased())
         let lowest = LanguageSkill.allCases.map { profile.level(for: $0) }.min() ?? .b1
         let lowestSkill = LanguageSkill.allCases.first { profile.level(for: $0) == lowest } ?? .speaking
         let roadmap = LevelRoadmap(current: lowest, target: profile.targetLevel, dailyMinutes: profile.dailyMinutes,
                                    progressInCurrentLevel: progressBySkill[lowestSkill]?.fraction ?? 0)
         milestones = roadmap.milestones.map { MilestoneRow(level: $0.level.title, whenText: Self.duration(weeks: $0.weeksFromNow)) }
         if let last = roadmap.milestones.last {
-            roadmapSummary = "At \(profile.dailyMinutes) minutes a day, \(profile.targetLevel.rawValue) is roughly \(Self.duration(weeks: last.weeksFromNow)) away."
+            roadmapSummary = Strings.Levels.atMinutesADayIs(profile.dailyMinutes, profile.targetLevel.rawValue, Self.duration(weeks: last.weeksFromNow))
         } else {
-            roadmapSummary = "You've reached your \(profile.targetLevel.rawValue) goal. Keep practising to stay there, or set a higher one."
+            roadmapSummary = Strings.Levels.youveReachedYourGoalKeep(profile.targetLevel.rawValue)
         }
         suggestedDailyMinutes = LevelRoadmap.suggestedDailyMinutes(for: lowest)
         if profile.dailyMinutes < suggestedDailyMinutes, let last = roadmap.milestones.last {
             let faster = LevelRoadmap(current: lowest, target: profile.targetLevel, dailyMinutes: suggestedDailyMinutes,
                                       progressInCurrentLevel: progressBySkill[lowestSkill]?.fraction ?? 0).milestones.last!
-            dailyTargetText = "Suggested for \(lowest.rawValue): \(suggestedDailyMinutes) minutes a day. That brings \(profile.targetLevel.rawValue) closer, to about \(Self.duration(weeks: faster.weeksFromNow)) instead of \(Self.duration(weeks: last.weeksFromNow))."
+            dailyTargetText = Strings.Levels.suggestedForMinutesADay(lowest.rawValue, suggestedDailyMinutes, profile.targetLevel.rawValue, Self.duration(weeks: faster.weeksFromNow), Self.duration(weeks: last.weeksFromNow))
         } else {
-            dailyTargetText = "Your \(profile.dailyMinutes) minutes a day is a good amount for \(lowest.rawValue). Little and often beats long, rare sessions."
+            dailyTargetText = Strings.Levels.yourMinutesADayIs(profile.dailyMinutes, lowest.rawValue)
         }
     }
 
     /// "about 9 months", "about 2 years", "about 6 weeks".
     public static func duration(weeks: Int) -> String {
-        if weeks < 9 { return "about \(max(weeks, 1)) week\(weeks == 1 ? "" : "s")" }
+        if weeks < 9 { return Strings.Levels.aboutWeek(max(weeks, 1), weeks == 1 ? "" : "s") }
         let months = Int((Double(weeks) / 4.35).rounded())
-        if months < 24 { return "about \(months) months" }
+        if months < 24 { return Strings.Levels.aboutMonths(months) }
         let years = Double(months) / 12
         let rounded = (years * 2).rounded() / 2
-        return rounded == rounded.rounded() ? "about \(Int(rounded)) years" : "about \(String(format: "%.1f", rounded)) years"
+        return rounded == rounded.rounded() ? Strings.Levels.aboutYears(Int(rounded)) : Strings.Levels.aboutYears(rounded.formatted(.number.precision(.fractionLength(1)).locale(AppConstants.britishEnglish)))
     }
 }

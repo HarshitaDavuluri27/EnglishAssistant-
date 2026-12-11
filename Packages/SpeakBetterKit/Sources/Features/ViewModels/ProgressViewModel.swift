@@ -34,7 +34,7 @@ public final class ProgressViewModel {
             rows = try await sessions.recentSessions(limit: 50).map(makeRow)
             errorMessage = nil
         } catch {
-            errorMessage = "Your saved practice couldn't be loaded: \(error.localizedDescription)"
+            errorMessage = Strings.Progress.yourSavedPracticeCouldntBe(error.localizedDescription)
         }
     }
 
@@ -48,17 +48,17 @@ public final class ProgressViewModel {
             try await sessions.deleteSession(id: id)
             rows.removeAll { $0.id == id }
         } catch {
-            errorMessage = "That attempt couldn't be deleted: \(error.localizedDescription)"
+            errorMessage = Strings.Progress.thatAttemptCouldntBeDeleted(error.localizedDescription)
         }
     }
 
     private func makeRow(_ session: PracticeSession) -> Row {
         Row(
             id: session.id,
-            title: scenarioTitle(session.scenarioID) ?? "Practice",
+            title: scenarioTitle(session.scenarioID) ?? Strings.Progress.practice,
             date: session.startedAt,
             durationText: Formatters.duration(session.metrics.duration),
-            paceText: session.metrics.wordsPerMinute.map { "\(Int($0)) wpm" },
+            paceText: session.metrics.wordsPerMinute.map { Strings.Progress.wpm(Int($0)) },
             hasTranscript: session.transcript != nil
         )
     }

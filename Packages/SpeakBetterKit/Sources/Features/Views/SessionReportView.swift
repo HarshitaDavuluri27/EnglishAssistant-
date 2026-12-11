@@ -12,7 +12,7 @@ struct SessionReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader("What you said", subtitle: "Exactly as recognised, with no corrections")
+            SectionHeader(Strings.Report.whatYouSaid, subtitle: Strings.Report.exactlyAsRecognisedWithNo)
             if let text = viewModel.transcriptText {
                 Text(text)
                     .font(.body)
@@ -27,7 +27,7 @@ struct SessionReportView: View {
 
             Divider()
 
-            SectionHeader("Measurements")
+            SectionHeader(Strings.Report.measurements)
             ForEach(viewModel.rows) { row in
                 HStack {
                     Text(row.title).foregroundStyle(Color.sbSecondaryText)
@@ -50,21 +50,21 @@ struct SessionReportView: View {
 
             if let onImprove {
                 Button(action: onImprove) {
-                    Label("Improve and repeat", systemImage: "waveform.and.mic")
+                    Label(Strings.Report.improveAndRepeat, systemImage: "waveform.and.mic")
                         .frame(maxWidth: .infinity, minHeight: Layout.minimumTapTarget)
                 }
                 .buttonStyle(.sbPrimary)
-                .accessibilityHint("Hear a more natural version in a British voice, then say it again")
+                .accessibilityHint(Strings.Report.hearAMoreNaturalVersion)
             }
 
             HStack(spacing: Spacing.s) {
                 Button(action: onPlay) {
-                    Label("Play recording", systemImage: "play.fill")
+                    Label(Strings.Report.playRecording, systemImage: "play.fill")
                         .frame(maxWidth: .infinity, minHeight: Layout.minimumTapTarget)
                 }
                 .buttonStyle(.bordered)
                 Button(action: onTryAgain) {
-                    Label("Try again", systemImage: "arrow.counterclockwise")
+                    Label(Strings.Report.tryAgain, systemImage: "arrow.counterclockwise")
                 }
                 .buttonStyle(.sbPrimary)
             }

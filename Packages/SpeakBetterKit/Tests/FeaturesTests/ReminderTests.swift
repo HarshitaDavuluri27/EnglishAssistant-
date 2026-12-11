@@ -39,13 +39,14 @@ private struct Harness {
          notifications: any ReminderScheduler = FakeReminderNotifications()) {
         repository = InMemoryLearningRepository(profile: profile, sessions: sessions)
         self.notifications = notifications
+        let recorder = FakeAudioRecorder()
+        let speech = FakeSpeechRecognizer(result: .success("Hi"))
         factory = ViewModelFactory(dependencies: AppDependencies(
-            microphonePermission: FakeAudioRecorder(), recorder: FakeAudioRecorder(), audioEvents: FakeAudioRecorder(),
-            playback: FakePlayback(),
-            speechSetup: FakeSpeechRecognizer(result: .success("Hi")), transcription: FakeSpeechRecognizer(result: .success("Hi")),
-            profiles: repository, sessions: repository,
-            now: { Clock.now }, calendar: Clock.calendar,
-            reminders: notifications
+            audio: AudioServices(microphonePermission: recorder, recorder: recorder, events: recorder, playback: FakePlayback()),
+            speech: SpeechServices(setup: speech, transcription: speech),
+            storage: LearnerStorage(profiles: repository, sessions: repository),
+            reminders: notifications,
+            context: AppContext(now: { Clock.now }, calendar: Clock.calendar)
         ))
         viewModel = factory.makeReminderSettings()
     }
@@ -180,7 +181,7 @@ struct ReminderSettingsViewModelTests {
         await h.viewModel.appBecameActive()
         #expect(await h.scheduled().first?.date == Clock.date(10, 19))
         // Any screen that saves a session goes through the factory's repository.
-        try await h.factory.dependencies.sessions.save(session(at: Clock.date(10, 9)))
+        try await h.factory.dependencies.storage.sessions.save(session(at: Clock.date(10, 9)))
         #expect(await h.scheduled().first?.date == Clock.date(11, 19))
         #expect(await h.scheduled().count == 6)
     }
@@ -202,7 +203,7 @@ struct ReminderSettingsViewModelTests {
         let h = Harness(profile: profile(enabled: true), sessions: [session(at: Clock.date(8, 18))],
                         notifications: FakeReminderNotifications(permission: .allowed))
         await h.viewModel.appBecameActive()
-        try await h.factory.dependencies.sessions.save(session(at: Clock.date(10, 9, 30)))
+        try await h.factory.dependencies.storage.sessions.save(session(at: Clock.date(10, 9, 30)))
         let scheduled = await h.scheduled()
         // Practised Thursday, so a missed Friday would bring the nudge on Saturday.
         #expect(scheduled.first(where: { $0.kind == .missedDay })?.date == Clock.date(12, 19))
@@ -239,7 +240,7 @@ struct ReminderSettingsViewModelTests {
                         notifications: FakeReminderNotifications(permission: .allowed))
         await h.viewModel.appBecameActive()
         #expect(await h.scheduled().first?.date == Clock.date(11, 19))
-        try await h.factory.dependencies.sessions.deleteSession(id: today.id)
+        try await h.factory.dependencies.storage.sessions.deleteSession(id: today.id)
         #expect(await h.scheduled().first?.date == Clock.date(10, 19))
     }
 }

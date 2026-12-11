@@ -51,7 +51,7 @@ struct ScenarioGeneratorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             SectionHeader(viewModel.title, subtitle: viewModel.subtitle)
-            Picker("Kind of situation", selection: $viewModel.selectedCategory) {
+            Picker(Strings.Practice.kindOfSituation, selection: $viewModel.selectedCategory) {
                 ForEach(viewModel.choices) { Text($0.title).tag($0.category) }
             }
             .pickerStyle(.menu)
@@ -77,7 +77,7 @@ struct ScenarioGeneratorCard: View {
                         Text(source).font(.caption).foregroundStyle(Color.sbSecondaryText)
                     }
                     NavigationLink(value: scenario) {
-                        Label("Start speaking", systemImage: "mic.fill")
+                        Label(Strings.Practice.startSpeaking, systemImage: "mic.fill")
                     }
                     .buttonStyle(.sbPrimary)
                 }

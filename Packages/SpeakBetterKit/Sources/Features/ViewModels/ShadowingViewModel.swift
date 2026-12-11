@@ -34,50 +34,58 @@ public final class ShadowingViewModel {
     public let original: SessionReport
     public let scenario: Scenario
 
-    private let dependencies: AppDependencies
+    private let audio: AudioServices
+    private let storage: LearnerStorage
+    private let coaching: CoachingProviders
+    private let context: AppContext
     private var firstFeedback: ConversationFeedback?
     private var library: [SavedExpression] = []
     /// Expressions saved from this screen, whose use is recorded when the retry is done.
     private var savedHere: Set<UUID> = []
     private var processedRetryID: UUID?
     private var level: CEFRLevel = .b1
-    private var locale = Locale(identifier: "en-GB")
+    private var locale = AppConstants.britishEnglish
 
     /// - Parameter feedback: coaching already given on the first attempt, so it isn't asked for twice.
-    public init(original: SessionReport, scenario: Scenario, feedback: ConversationFeedback? = nil, dependencies: AppDependencies) {
+    public init(original: SessionReport, scenario: Scenario, feedback: ConversationFeedback? = nil,
+                recording: RecordingServices, storage: LearnerStorage, coaching: CoachingProviders, context: AppContext) {
         self.original = original
         self.scenario = scenario
-        self.dependencies = dependencies
+        self.audio = recording.audio
+        self.storage = storage
+        self.coaching = coaching
+        self.context = context
         self.firstFeedback = feedback
-        self.retry = PracticeSessionViewModel(scenario: scenario, dependencies: dependencies)
+        self.retry = PracticeSessionViewModel(scenario: scenario, recording: recording, storage: storage,
+                                              coaching: coaching, context: context)
     }
 
     // MARK: Presentation
 
-    public var title: String { "Improve and repeat" }
+    public var title: String { Strings.Shadowing.improveAndRepeat }
     public var originalText: String { original.transcript?.text ?? "" }
     public var improvedText: String? { script?.improved }
 
     public var sourceNote: String? {
         guard let script else { return nil }
         switch script.source {
-        case .onDeviceModel: return "Suggested by Apple Intelligence on this iPhone."
-        case .builtInRules: return "Suggested by SpeakBetter's built-in British phrase list. With Apple Intelligence turned on, suggestions cover more of your grammar."
+        case .onDeviceModel: return Strings.Shadowing.suggestedByAppleIntelligenceOn
+        case .builtInRules: return Strings.Shadowing.suggestedBySpeakbettersBuiltIn
         }
     }
 
     public var unchangedNote: String? {
         guard script?.isUnchanged == true else { return nil }
-        return "Nothing needed changing. Shadow your own words to practise rhythm and confidence."
+        return Strings.Shadowing.nothingNeededChangingShadowYour
     }
 
     public var voiceNote: String? {
         hasBritishVoice ? nil
-            : "No British English voice is installed, so another English voice reads this. Add one in Settings > Accessibility > Spoken Content > Voices > English, then choose a UK voice."
+            : Strings.Shadowing.noBritishEnglishVoiceIs
     }
 
     public var shadowingTip: String {
-        "Listen first, then say the better version out loud. Copy the rhythm and where the voice goes up and down. It doesn't need to be word-perfect."
+        Strings.Shadowing.listenFirstThenSayThe
     }
 
     public var corrections: [CorrectionRow] {
@@ -88,7 +96,7 @@ public final class ShadowingViewModel {
         }
     }
 
-    public var showsSaveAll: Bool { corrections.filter { !$0.isSaved }.count > 1 }
+    public var showsSaveAll: Bool { corrections.count(where: { !$0.isSaved }) > 1 }
     public var isSpeaking: Bool { speakingRate != nil }
 
     /// Set once the retry has a report. Changes with every new retry.
@@ -112,16 +120,16 @@ public final class ShadowingViewModel {
     public func onAppear() async {
         guard script == nil, !isPreparing else { return }
         isPreparing = true
-        if let profile = try? await dependencies.profiles.loadProfile() {
+        if let profile = try? await storage.profiles.loadProfile() {
             level = profile.level(for: .speaking)
             locale = profile.speechLocale
         }
         await retry.onAppear()
-        hasBritishVoice = await dependencies.synthesis.hasVoice(for: locale)
-        library = (try? await dependencies.stores.expressions.expressions()) ?? []
+        hasBritishVoice = await audio.synthesis.hasVoice(for: locale)
+        library = (try? await storage.progress.expressions.expressions()) ?? []
 
         let transcript = originalText
-        let coached = await Self.coach(dependencies.coaching, transcript: transcript, scenario: scenario, level: level,
+        let coached = await Self.coach(coaching, transcript: transcript, scenario: scenario, level: level,
                                        existing: firstFeedback)
         firstFeedback = coached.conversation
         script = ShadowingScript.make(transcript: transcript, answer: coached.answer, conversation: coached.conversation)
@@ -137,34 +145,34 @@ public final class ShadowingViewModel {
 
     public func listen(rate: SpeakingRate) async {
         guard let text = script?.improved else { return }
-        await dependencies.playback.stop()
+        await audio.playback.stop()
         speakingRate = rate
-        await dependencies.synthesis.speak(text, locale: locale, rate: rate)
+        await audio.synthesis.speak(text, locale: locale, rate: rate)
         if speakingRate == rate { speakingRate = nil }
     }
 
     public func stopListening() async {
         speakingRate = nil
-        await dependencies.synthesis.stop()
+        await audio.synthesis.stop()
     }
 
     public func playFirstAttempt() async {
         await stopListening()
-        try? await dependencies.playback.play(original.audio)
+        try? await audio.playback.play(original.audio)
     }
 
     public func playRetry() async {
         guard let second = retry.shadowingReport else { return }
         await stopListening()
-        try? await dependencies.playback.play(second.audio)
+        try? await audio.playback.play(second.audio)
     }
 
     // MARK: Recording the retry
 
     public func retryPressBegan() {
         speakingRate = nil
-        let synthesis = dependencies.synthesis
-        let playback = dependencies.playback
+        let synthesis = audio.synthesis
+        let playback = audio.playback
         Task {
             await synthesis.stop()
             await playback.stop()
@@ -191,14 +199,14 @@ public final class ShadowingViewModel {
         processedRetryID = second.id
         guard let text = second.transcript?.text, !text.isEmpty else { return }
 
-        let coached = await Self.coach(dependencies.coaching, transcript: text, scenario: scenario, level: level,
+        let coached = await Self.coach(coaching, transcript: text, scenario: scenario, level: level,
                                        existing: nil, wantsAnswer: false)
         guard retry.shadowingReport?.id == second.id else { return }
         retryFeedback = coached.conversation
 
         for id in savedHere {
             guard var expression = library.first(where: { $0.id == id }) else { continue }
-            expression.uses.append(ExpressionLibrary.use(of: expression, in: text, sessionID: second.id, date: dependencies.now()))
+            expression.uses.append(ExpressionLibrary.use(of: expression, in: text, sessionID: second.id, date: context.now()))
             await store(expression)
         }
     }
@@ -221,13 +229,13 @@ public final class ShadowingViewModel {
     @discardableResult
     private func store(_ expression: SavedExpression) async -> Bool {
         do {
-            try await dependencies.stores.expressions.saveExpression(expression)
+            try await storage.progress.expressions.saveExpression(expression)
             library.removeAll { $0.id == expression.id }
             library.insert(expression, at: 0)
             saveError = nil
             return true
         } catch {
-            saveError = "This couldn't be saved to My English: \(error.localizedDescription)"
+            saveError = Strings.Shadowing.thisCouldntBeSavedTo(error.localizedDescription)
             return false
         }
     }
@@ -308,24 +316,24 @@ public struct AttemptComparisonViewModel: Equatable, Sendable {
             Row(title: $0.title, before: $0.before, after: $0.after,
                 changeTitle: $0.change.title, changeSymbol: $0.change.symbolName, isImprovement: $0.change == .better)
         }
-        let better = rows.filter { $0.change == .better }.count
+        let better = rows.count(where: { $0.change == .better })
         summary = switch better {
-        case 0: "Every try builds the habit. Listen once more and have another go when you're ready."
-        case 1: "One thing improved on your retry. Well done."
-        default: "\(better) things improved on your retry. Well done."
+        case 0: Strings.Shadowing.everyTryBuildsTheHabit
+        case 1: Strings.Shadowing.oneThingImprovedOnYour
+        default: Strings.Shadowing.thingsImprovedOnYourRetry(better)
         }
         let unique = missedWords.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        missedWordsText = unique.isEmpty ? nil : "Listen for: " + unique.prefix(8).joined(separator: ", ")
+        missedWordsText = unique.isEmpty ? nil : Strings.Shadowing.listenFor + unique.prefix(8).joined(separator: ", ")
     }
 }
 
 extension ComparisonRow.Change {
     public var title: String {
         switch self {
-        case .better: "Better"
-        case .same: "Same"
-        case .worse: "Not yet"
-        case .unknown: "Not measured"
+        case .better: Strings.Shadowing.better
+        case .same: Strings.Shadowing.same
+        case .worse: Strings.Shadowing.notYet
+        case .unknown: Strings.Shadowing.notMeasured
         }
     }
 

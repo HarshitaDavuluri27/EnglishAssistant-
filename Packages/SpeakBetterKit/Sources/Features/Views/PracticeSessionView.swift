@@ -2,9 +2,6 @@
 import SwiftUI
 import Domain
 import DesignSystem
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// One speaking turn: the prompt, the push-to-talk button and the report.
 struct PracticeSessionView: View {
@@ -51,7 +48,7 @@ struct PracticeSessionView: View {
         .toolbar {
             if model.showsCancel {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { Task { await model.cancel() } }
+                    Button(Strings.PracticeSession.cancel) { Task { await model.cancel() } }
                 }
             }
         }
@@ -85,7 +82,7 @@ struct PracticeSessionView: View {
                     .foregroundStyle(Color.sbSecondaryText)
             }
             if let focus = model.coaching.retryFocus {
-                Label("This time: \(focus)", systemImage: "arrow.counterclockwise")
+                Label(Strings.PracticeSession.thisTime(focus), systemImage: "arrow.counterclockwise")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.sbPrimary)
             }
@@ -112,7 +109,7 @@ struct PracticeSessionView: View {
                 Text(model.elapsedText)
                     .font(.title3.monospacedDigit())
                     .foregroundStyle(Color.sbSecondaryText)
-                    .accessibilityLabel("Recording time \(model.elapsedText)")
+                    .accessibilityLabel(Strings.PracticeSession.recordingTime(model.elapsedText))
             }
 
             RecordButton(
@@ -125,20 +122,20 @@ struct PracticeSessionView: View {
             )
 
             if model.showsActivityIndicator {
-                ProgressView().accessibilityLabel("Working")
+                ProgressView().accessibilityLabel(Strings.PracticeSession.working)
             }
             if model.showsPermissionHelp {
                 VStack(spacing: Spacing.s) {
-                    Text("SpeakBetter needs the microphone to hear your answers. Recordings stay on this iPhone.")
+                    Text(Strings.PracticeSession.speakbetterNeedsTheMicrophoneTo)
                         .font(.subheadline)
                         .foregroundStyle(Color.sbSecondaryText)
                         .multilineTextAlignment(.center)
-                    Button("Open Settings") { openSettings() }
+                    Button(Strings.PracticeSession.openSettings) { openSettings() }
                         .buttonStyle(.sbPrimary)
                 }
             }
             if model.showsRetry {
-                Button("Try again") { model.reset() }
+                Button(Strings.PracticeSession.tryAgain) { model.reset() }
                     .buttonStyle(.sbPrimary)
             }
         }
@@ -183,11 +180,9 @@ struct PracticeSessionView: View {
     }
 
     private func openSettings() {
-        #if canImport(UIKit)
-        if let url = URL(string: UIApplication.openSettingsURLString) {
+        if let url = SystemSettingsLinks.app {
             openURL(url)
         }
-        #endif
     }
 }
 

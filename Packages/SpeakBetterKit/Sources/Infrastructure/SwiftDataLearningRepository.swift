@@ -56,7 +56,7 @@ public enum PersistenceController {
     /// The on-device store. Never synced: no CloudKit, no backend.
     public static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let configuration = ModelConfiguration(
-            "SpeakBetter",
+            AppConstants.storeName,
             schema: schema,
             isStoredInMemoryOnly: inMemory,
             allowsSave: true,
@@ -93,10 +93,10 @@ public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepo
         let existing = try modelContext.fetch(FetchDescriptor<LearningProfileRecord>())
         if let record = existing.first {
             record.payload = payload
-            record.updatedAt = Date()
+            record.updatedAt = Date.now
             existing.dropFirst().forEach { modelContext.delete($0) }
         } else {
-            modelContext.insert(LearningProfileRecord(updatedAt: Date(), payload: payload))
+            modelContext.insert(LearningProfileRecord(updatedAt: Date.now, payload: payload))
         }
         try modelContext.save()
     }

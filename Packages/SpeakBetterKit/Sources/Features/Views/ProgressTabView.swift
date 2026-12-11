@@ -11,9 +11,9 @@ struct ProgressTabView: View {
         List {
             if viewModel.isEmpty {
                 ContentUnavailableView(
-                    "No practice yet",
+                    Strings.Progress.noPracticeYet,
                     systemImage: "waveform",
-                    description: Text("Your recordings and measurements will appear here after your first practice.")
+                    description: Text(Strings.Progress.yourRecordingsAndMeasurementsWill)
                 )
                 .listRowBackground(Color.clear)
             } else {
@@ -25,9 +25,9 @@ struct ProgressTabView: View {
                         Task { await viewModel.delete(at: offsets) }
                     }
                 } header: {
-                    Text("Recent practice")
+                    Text(Strings.Progress.recentPractice)
                 } footer: {
-                    Text("Recordings and transcripts stay on this iPhone. Swipe left to delete one.")
+                    Text(Strings.Progress.recordingsAndTranscriptsStayOn)
                 }
             }
             if let error = viewModel.errorMessage {
@@ -60,7 +60,7 @@ private struct SessionRow: View {
                     Label(pace, systemImage: "speedometer")
                 }
                 if !row.hasTranscript {
-                    Label("No transcript", systemImage: "text.badge.xmark")
+                    Label(Strings.Progress.noTranscript, systemImage: "text.badge.xmark")
                 }
             }
             .font(.footnote)

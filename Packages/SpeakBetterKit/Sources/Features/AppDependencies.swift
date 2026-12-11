@@ -1,69 +1,34 @@
 import Foundation
 import Domain
 
-/// Everything the view models need from the outside world, as small domain
-/// protocols (dependency inversion). The app target fills this with the Apple
-/// adapters; previews and tests fill it with fakes.
+/// Everything the app needs from the outside world, grouped by area. The app target
+/// fills it with the Apple adapters; previews and tests fill it with fakes.
+///
+/// Only `ViewModelFactory` reads the whole thing. Each view model is handed just the
+/// groups it uses (interface segregation), so no screen depends on all of it.
 public struct AppDependencies: Sendable {
-    public var microphonePermission: any MicrophonePermissionService
-    public var recorder: any AudioRecordingService
-    public var audioEvents: any AudioSessionEventSource
-    public var playback: any AudioPlaybackService
-    public var speechSetup: any SpeechSetupService
-    public var transcription: any SpeechTranscriptionService
-    public var profiles: any ProfileRepository
-    public var sessions: any PracticeSessionRepository
-    public var now: @Sendable () -> Date
-    public var calendar: Calendar
-    /// Shown on Today when practice can't be kept, for example if local storage failed to open.
-    public var storageWarning: String?
+    public var audio: AudioServices
+    public var speech: SpeechServices
+    public var storage: LearnerStorage
     /// The on-device model when available, with the built-in rules behind it.
     public var coaching: CoachingProviders
-    /// Results, LearnEnglish progress and writing.
-    public var stores: ProgressStores
-    public var synthesis: any SpeechSynthesisService
     public var reminders: any ReminderScheduler
-    /// A fresh random seed for each generated scenario or task. Fixed in tests.
-    public var randomSeed: @Sendable () -> UInt64
-    /// Mistakes and expressions saved from feedback, shown in My English.
-    public var myEnglish: any MyEnglishRepository
+    public var context: AppContext
 
     public init(
-        microphonePermission: any MicrophonePermissionService,
-        recorder: any AudioRecordingService,
-        audioEvents: any AudioSessionEventSource,
-        playback: any AudioPlaybackService,
-        speechSetup: any SpeechSetupService,
-        transcription: any SpeechTranscriptionService,
-        profiles: any ProfileRepository,
-        sessions: any PracticeSessionRepository,
-        now: @escaping @Sendable () -> Date = { Date() },
-        calendar: Calendar = .current,
-        storageWarning: String? = nil,
+        audio: AudioServices,
+        speech: SpeechServices,
+        storage: LearnerStorage,
         coaching: CoachingProviders = .builtIn,
-        stores: ProgressStores = .inMemory(),
-        synthesis: any SpeechSynthesisService = SilentSpeechSynthesizer(),
         reminders: any ReminderScheduler = NoReminderScheduler(),
-        randomSeed: @escaping @Sendable () -> UInt64 = { UInt64.random(in: 1...UInt64.max) },
-        myEnglish: any MyEnglishRepository = InMemoryMyEnglishRepository()
+        context: AppContext = .live
     ) {
-        self.microphonePermission = microphonePermission
-        self.recorder = recorder
-        self.audioEvents = audioEvents
-        self.playback = playback
-        self.speechSetup = speechSetup
-        self.transcription = transcription
-        self.profiles = profiles
-        self.sessions = sessions
-        self.now = now
-        self.calendar = calendar
-        self.storageWarning = storageWarning
+        self.audio = audio
+        self.speech = speech
+        self.storage = storage
         self.coaching = coaching
-        self.stores = stores
-        self.synthesis = synthesis
         self.reminders = reminders
-        self.randomSeed = randomSeed
-        self.myEnglish = myEnglish
+        self.context = context
     }
 
     /// Convenience for adapters that each cover a whole area (audio, speech, storage).
@@ -72,21 +37,113 @@ public struct AppDependencies: Sendable {
         playback: any AudioPlaybackService,
         speech: some SpeechSetupService & SpeechTranscriptionService,
         repository: some ProfileRepository & PracticeSessionRepository,
-        now: @escaping @Sendable () -> Date = { Date() },
-        calendar: Calendar = .current,
-        storageWarning: String? = nil,
+        stores: ProgressStores = .inMemory(),
         coaching: CoachingProviders = .builtIn,
-        stores: ProgressStores = .inMemory()
+        context: AppContext = .live
     ) {
         self.init(
-            microphonePermission: recorder, recorder: recorder, audioEvents: recorder,
-            playback: playback,
-            speechSetup: speech, transcription: speech,
-            profiles: repository, sessions: repository,
-            now: now, calendar: calendar, storageWarning: storageWarning,
-            coaching: coaching, stores: stores
+            audio: AudioServices(microphonePermission: recorder, recorder: recorder, events: recorder, playback: playback),
+            speech: SpeechServices(setup: speech, transcription: speech),
+            storage: LearnerStorage(profiles: repository, sessions: repository, progress: stores),
+            coaching: coaching,
+            context: context
         )
     }
+
+    /// The microphone, recorder and speaker, for screens that record and play back.
+    public var recording: RecordingServices { RecordingServices(audio: audio, speech: speech) }
+}
+
+/// The microphone, recording, playback and read-aloud voice.
+public struct AudioServices: Sendable {
+    public var microphonePermission: any MicrophonePermissionService
+    public var recorder: any AudioRecordingService
+    /// Interruptions and route changes while recording.
+    public var events: any AudioSessionEventSource
+    public var playback: any AudioPlaybackService
+    public var synthesis: any SpeechSynthesisService
+
+    public init(
+        microphonePermission: any MicrophonePermissionService,
+        recorder: any AudioRecordingService,
+        events: any AudioSessionEventSource,
+        playback: any AudioPlaybackService,
+        synthesis: any SpeechSynthesisService = SilentSpeechSynthesizer()
+    ) {
+        self.microphonePermission = microphonePermission
+        self.recorder = recorder
+        self.events = events
+        self.playback = playback
+        self.synthesis = synthesis
+    }
+}
+
+/// On-device speech recognition: getting it ready, then transcribing.
+public struct SpeechServices: Sendable {
+    public var setup: any SpeechSetupService
+    public var transcription: any SpeechTranscriptionService
+
+    public init(setup: any SpeechSetupService, transcription: any SpeechTranscriptionService) {
+        self.setup = setup
+        self.transcription = transcription
+    }
+}
+
+/// What a recording screen needs from the device: audio in and out, and transcription.
+public struct RecordingServices: Sendable {
+    public var audio: AudioServices
+    public var speech: SpeechServices
+
+    public init(audio: AudioServices, speech: SpeechServices) {
+        self.audio = audio
+        self.speech = speech
+    }
+}
+
+/// Where the learner's profile, sessions, progress and saved English are kept.
+public struct LearnerStorage: Sendable {
+    public var profiles: any ProfileRepository
+    public var sessions: any PracticeSessionRepository
+    /// Results, LearnEnglish progress, writing and expressions.
+    public var progress: ProgressStores
+    /// Mistakes and expressions saved from feedback, shown in My English.
+    public var myEnglish: any MyEnglishRepository
+    /// Shown on Today when practice can't be kept, for example if local storage failed to open.
+    public var warning: String?
+
+    public init(
+        profiles: any ProfileRepository,
+        sessions: any PracticeSessionRepository,
+        progress: ProgressStores = .inMemory(),
+        myEnglish: any MyEnglishRepository = InMemoryMyEnglishRepository(),
+        warning: String? = nil
+    ) {
+        self.profiles = profiles
+        self.sessions = sessions
+        self.progress = progress
+        self.myEnglish = myEnglish
+        self.warning = warning
+    }
+}
+
+/// The clock, calendar and randomness. Fixed in tests so results are repeatable.
+public struct AppContext: Sendable {
+    public var now: @Sendable () -> Date
+    public var calendar: Calendar
+    /// A fresh random seed for each generated scenario or task.
+    public var randomSeed: @Sendable () -> UInt64
+
+    public init(
+        now: @escaping @Sendable () -> Date = { Date.now },
+        calendar: Calendar = .current,
+        randomSeed: @escaping @Sendable () -> UInt64 = { UInt64.random(in: 1...UInt64.max) }
+    ) {
+        self.now = now
+        self.calendar = calendar
+        self.randomSeed = randomSeed
+    }
+
+    public static var live: AppContext { AppContext() }
 }
 
 /// The coaching providers, each with the built-in rules as a fallback. Adding the
@@ -179,7 +236,7 @@ public struct ProgressStores: Sendable {
 
 extension AppDependencies {
     /// Fully in-memory dependencies with canned results, for previews and demo mode.
-    public static func preview(transcriptText: String = "Morning! Yes, I went to the seaside with my sister. Erm, it was a bit windy but lovely. How about you?") -> AppDependencies {
+    public static func preview(transcriptText: String = Strings.AppDependencies.morningYesIWentTo) -> AppDependencies {
         AppDependencies(
             recorder: FakeAudioRecorder(),
             playback: FakePlayback(),

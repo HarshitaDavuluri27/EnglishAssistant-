@@ -48,7 +48,7 @@ struct TodayView: View {
     private var recommendedCard: some View {
         let scenario = viewModel.recommendedScenario
         return VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Next up", subtitle: scenario.category.title)
+            SectionHeader(Strings.Today.nextUp, subtitle: scenario.category.title)
             Text(scenario.prompt)
                 .font(.title3)
                 .foregroundStyle(Color.sbPrimary)
@@ -57,7 +57,7 @@ struct TodayView: View {
                 .font(.subheadline)
                 .foregroundStyle(Color.sbSecondaryText)
             NavigationLink(value: scenario) {
-                Label("Start speaking", systemImage: "mic.fill")
+                Label(Strings.Today.startSpeaking, systemImage: "mic.fill")
             }
             .buttonStyle(.sbPrimary)
         }
@@ -66,7 +66,7 @@ struct TodayView: View {
 
     private var planCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Today's plan", subtitle: viewModel.planSummary)
+            SectionHeader(Strings.Today.todaysPlan, subtitle: viewModel.planSummary)
             ForEach(viewModel.planRows) { row in
                 HStack {
                     Text(row.title).foregroundStyle(Color.sbPrimary)

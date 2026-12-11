@@ -15,7 +15,7 @@ final class AudioLevelMeter {
 
     /// `onTick` receives the normalised level (nil when no reading) and the time since start.
     func start(
-        recorder: any AudioRecordingService,
+        recorder: some AudioRecordingService,
         now: @escaping @Sendable () -> Date,
         onTick: @escaping @MainActor (Double?, TimeInterval) -> Void
     ) {

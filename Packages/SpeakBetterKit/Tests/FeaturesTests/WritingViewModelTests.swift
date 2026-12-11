@@ -64,8 +64,11 @@ private func coaching(_ coach: (any WritingCoach)?, status: LanguageModelAvailab
 private func makePractice(coach: (any WritingCoach)? = ScriptedWritingCoach(draft: draft), status: LanguageModelAvailability = .available,
                           store: InMemoryProgressStore = InMemoryProgressStore(),
                           myEnglish: InMemoryMyEnglishRepository = InMemoryMyEnglishRepository()) -> WritingPracticeViewModel {
-    WritingPracticeViewModel(task: task, level: .b1, coaching: coaching(coach, status: status), writing: store, results: store,
-                             myEnglish: myEnglish, now: { Date(timeIntervalSince1970: 1_800_000_000) })
+    WritingPracticeViewModel(task: task, level: .b1,
+                             storage: LearnerStorage(profiles: InMemoryLearningRepository(), sessions: InMemoryLearningRepository(),
+                                                     progress: ProgressStores(store), myEnglish: myEnglish),
+                             coaching: coaching(coach, status: status),
+                             context: fixedContext(now: Date(timeIntervalSince1970: 1_800_000_000)))
 }
 
 // MARK: - Writing a piece and getting feedback
@@ -85,14 +88,14 @@ struct WritingPracticeViewModelTests {
         #expect(vm.wordCountText.hasSuffix("Good length."))
     }
 
-    @Test func modelFeedbackShowsCorrectionsBesideTheOriginalAndDropsInventedOnes() async {
+    @Test func modelFeedbackShowsCorrectionsBesideTheOriginalAndDropsInventedOnes() async throws {
         let vm = makePractice()
         vm.text = firstAttempt
         vm.submit()
         #expect(vm.phase == .checking)
         await vm.waitForCheck()
         #expect(vm.phase == .feedback)
-        let feedback = try! #require(vm.feedback)
+        let feedback = try #require(vm.feedback)
         #expect(feedback.corrections.map(\.original) == ["I goed", "discussed about", "It was very nice"])
         #expect(feedback.corrections.map(\.suggestion) == ["I went", "discussed", "It was lovely"])
         #expect(feedback.corrections.map(\.isMistake) == [true, true, false])
@@ -270,8 +273,8 @@ struct WritingHomeViewModelTests {
     @Test func offersTasksAtTheWritingLevelAndOneAbove() async {
         var profile = LearningProfile.default
         profile.skillLevels = [.speaking: .b2, .listening: .b2, .writing: .b1]
-        let vm = WritingHomeViewModel(profiles: InMemoryLearningRepository(profile: profile), writing: InMemoryProgressStore(),
-                                      coaching: coaching(nil, status: .unavailable), randomSeed: { 7 })
+        let vm = WritingHomeViewModel(storage: testStorage(InMemoryLearningRepository(profile: profile)),
+                                      coaching: coaching(nil, status: .unavailable), context: fixedContext(now: .now, seed: 7))
         await vm.load()
         #expect(vm.levelText == "Your writing level: B1 Intermediate. Goal: \(profile.targetLevel.rawValue).")
         #expect(vm.sections.map(\.title) == ["At your level", "Stretch yourself"])
@@ -287,8 +290,9 @@ struct WritingHomeViewModelTests {
     }
 
     @Test func generatesATaskWithAppleIntelligence() async throws {
-        let vm = WritingHomeViewModel(profiles: InMemoryLearningRepository(), writing: InMemoryProgressStore(),
-                                      coaching: coaching(nil, status: .available, generator: ScriptedTaskGenerator()), randomSeed: { 42 })
+        let vm = WritingHomeViewModel(storage: testStorage(),
+                                      coaching: coaching(nil, status: .available, generator: ScriptedTaskGenerator()),
+                                      context: fixedContext(now: .now, seed: 42))
         await vm.load()
         #expect(vm.canGenerateTask)
         await vm.generateTask()
@@ -301,8 +305,8 @@ struct WritingHomeViewModelTests {
     @Test func showsRecentWritingWithRewritesMarked() async {
         let first = WritingSubmission(date: Date(timeIntervalSince1970: 100), task: task, text: "a b c", feedback: nil)
         let rewrite = WritingSubmission(date: Date(timeIntervalSince1970: 200), task: task, text: "a b c d", feedback: nil, rewriteOf: first.id)
-        let vm = WritingHomeViewModel(profiles: InMemoryLearningRepository(), writing: InMemoryProgressStore(submissions: [first, rewrite]),
-                                      coaching: .builtIn, randomSeed: { 1 })
+        let vm = WritingHomeViewModel(storage: testStorage(progress: ProgressStores(InMemoryProgressStore(submissions: [first, rewrite]))),
+                                      coaching: .builtIn, context: fixedContext(now: .now))
         await vm.load()
         #expect(vm.history.map(\.isRewrite) == [true, false])
         #expect(vm.history.map(\.detail) == ["4 words", "3 words"])

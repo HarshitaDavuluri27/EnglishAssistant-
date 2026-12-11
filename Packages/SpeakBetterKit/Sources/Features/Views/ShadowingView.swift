@@ -50,7 +50,7 @@ struct ShadowingView: View {
 
     private var betterVersionCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("You said")
+            SectionHeader(Strings.Shadowing.youSaid)
             Text(model.originalText)
                 .font(.subheadline)
                 .foregroundStyle(Color.sbSecondaryText)
@@ -59,9 +59,9 @@ struct ShadowingView: View {
 
             Divider()
 
-            SectionHeader("A more natural way to say it")
+            SectionHeader(Strings.Shadowing.aMoreNaturalWayTo)
             if model.isPreparing {
-                ProgressView("Finding a better wording…")
+                ProgressView(Strings.Shadowing.findingABetterWording)
             } else if let improved = model.improvedText {
                 Text(improved)
                     .font(.title3)
@@ -107,7 +107,7 @@ struct ShadowingView: View {
                         .frame(maxWidth: .infinity, minHeight: Layout.minimumTapTarget)
                 }
                 .buttonStyle(.sbPrimary)
-                .accessibilityHint("Reads the better version in a British voice")
+                .accessibilityHint(Strings.Shadowing.readsTheBetterVersionIn)
                 Button {
                     Task { await model.listen(rate: .slow) }
                 } label: {
@@ -115,7 +115,7 @@ struct ShadowingView: View {
                         .frame(maxWidth: .infinity, minHeight: Layout.minimumTapTarget)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityHint("Reads the better version slowly")
+                .accessibilityHint(Strings.Shadowing.readsTheBetterVersionSlowly)
             }
         }
     }
@@ -124,7 +124,7 @@ struct ShadowingView: View {
 
     private var phrasesCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Phrases to keep", subtitle: "Save them to My English to practise later")
+            SectionHeader(Strings.Shadowing.phrasesToKeep, subtitle: Strings.Shadowing.saveThemToMyEnglish)
             ForEach(model.corrections) { row in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(row.kindTitle)
@@ -133,22 +133,22 @@ struct ShadowingView: View {
                     Label(row.original, systemImage: "arrow.uturn.backward")
                         .font(.subheadline)
                         .foregroundStyle(Color.sbSecondaryText)
-                        .accessibilityLabel("Instead of: \(row.original)")
+                        .accessibilityLabel(Strings.Shadowing.insteadOf(row.original))
                     Label(row.suggestion, systemImage: "checkmark.circle")
                         .font(.headline)
                         .foregroundStyle(Color.sbPrimary)
-                        .accessibilityLabel("Try: \(row.suggestion)")
+                        .accessibilityLabel(Strings.Shadowing.tryText(row.suggestion))
                     Text(row.explanation)
                         .font(.footnote)
                         .foregroundStyle(Color.sbSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                     if row.isSaved {
-                        StatusBadge("Saved to My English", symbol: "bookmark.fill", tone: .growth)
+                        StatusBadge(Strings.Shadowing.savedToMyEnglish, symbol: "bookmark.fill", tone: .growth)
                     } else {
                         Button {
                             Task { await model.save(correctionID: row.id) }
                         } label: {
-                            Label("Save to My English", systemImage: "bookmark")
+                            Label(Strings.Shadowing.saveToMyEnglish, systemImage: "bookmark")
                                 .frame(minHeight: Layout.minimumTapTarget)
                         }
                         .buttonStyle(.bordered)
@@ -160,7 +160,7 @@ struct ShadowingView: View {
                 Button {
                     Task { await model.saveAll() }
                 } label: {
-                    Label("Save all", systemImage: "bookmark.fill")
+                    Label(Strings.Shadowing.saveAll, systemImage: "bookmark.fill")
                         .frame(maxWidth: .infinity, minHeight: Layout.minimumTapTarget)
                 }
                 .buttonStyle(.sbPrimary)
@@ -178,7 +178,7 @@ struct ShadowingView: View {
 
     private var retryCard: some View {
         VStack(spacing: Spacing.m) {
-            SectionHeader("Your turn", subtitle: model.shadowingTip)
+            SectionHeader(Strings.Shadowing.yourTurn, subtitle: model.shadowingTip)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let improved = model.improvedText {
                 Text(improved)
@@ -197,7 +197,7 @@ struct ShadowingView: View {
                 Text(model.retry.elapsedText)
                     .font(.title3.monospacedDigit())
                     .foregroundStyle(Color.sbSecondaryText)
-                    .accessibilityLabel("Recording time \(model.retry.elapsedText)")
+                    .accessibilityLabel(Strings.Shadowing.recordingTime(model.retry.elapsedText))
             }
             if model.retryReportID == nil {
                 RecordButton(
@@ -211,10 +211,10 @@ struct ShadowingView: View {
                 .disabled(model.improvedText == nil)
             }
             if model.retry.showsActivityIndicator {
-                ProgressView().accessibilityLabel("Working")
+                ProgressView().accessibilityLabel(Strings.Shadowing.working)
             }
             if model.retry.showsRetry {
-                Button("Try again") { model.recordAgain() }
+                Button(Strings.Shadowing.tryAgain) { model.recordAgain() }
                     .buttonStyle(.sbPrimary)
             }
         }
@@ -232,12 +232,12 @@ struct AttemptComparisonView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader("Before and after", subtitle: viewModel.summary)
+            SectionHeader(Strings.Shadowing.beforeAndAfter, subtitle: viewModel.summary)
 
             HStack(alignment: .top, spacing: Spacing.s) {
-                attempt(title: "First try", text: viewModel.firstText, playTitle: "Play first try", onPlay: onPlayFirst)
-                attempt(title: "Retry", text: viewModel.retryText ?? viewModel.retryTranscriptionMessage ?? "",
-                        playTitle: "Play retry", onPlay: onPlayRetry)
+                attempt(title: Strings.Shadowing.firstTry, text: viewModel.firstText, playTitle: Strings.Shadowing.playFirstTry, onPlay: onPlayFirst)
+                attempt(title: Strings.Shadowing.retry, text: viewModel.retryText ?? viewModel.retryTranscriptionMessage ?? "",
+                        playTitle: Strings.Shadowing.playRetry, onPlay: onPlayRetry)
             }
 
             Divider()
@@ -245,8 +245,8 @@ struct AttemptComparisonView: View {
             Grid(alignment: .leading, horizontalSpacing: Spacing.s, verticalSpacing: Spacing.xs) {
                 GridRow {
                     Text("").gridColumnAlignment(.leading)
-                    Text("First").font(.caption.weight(.semibold)).foregroundStyle(Color.sbSecondaryText)
-                    Text("Retry").font(.caption.weight(.semibold)).foregroundStyle(Color.sbSecondaryText)
+                    Text(Strings.Shadowing.first).font(.caption.weight(.semibold)).foregroundStyle(Color.sbSecondaryText)
+                    Text(Strings.Shadowing.retry).font(.caption.weight(.semibold)).foregroundStyle(Color.sbSecondaryText)
                     Text("")
                 }
                 ForEach(viewModel.rows) { row in
@@ -271,7 +271,7 @@ struct AttemptComparisonView: View {
             }
 
             Button(action: onRecordAgain) {
-                Label("Record again", systemImage: "arrow.counterclockwise")
+                Label(Strings.Shadowing.recordAgain, systemImage: "arrow.counterclockwise")
                     .frame(maxWidth: .infinity, minHeight: Layout.minimumTapTarget)
             }
             .buttonStyle(.sbPrimary)
@@ -302,10 +302,10 @@ struct AttemptComparisonView: View {
 enum PreviewReports {
     static let scenario = ScenarioCatalogue.all[0]
     static let weekend = SessionReport(
-        scenarioID: scenario.id, startedAt: Date(),
+        scenarioID: scenario.id, startedAt: Date.now,
         audio: RecordedAudio(fileName: "preview.m4a", duration: 14),
-        transcript: Transcript(text: "Yes I went to seaside on the weekend with my cousin sister. It was very nice.",
-                               localeIdentifier: "en-GB", engine: .fake),
+        transcript: Transcript(text: Strings.Shadowing.yesIWentToSeaside,
+                               localeIdentifier: AppConstants.britishEnglishIdentifier, engine: .fake),
         transcriptionIssue: nil,
         metrics: SpeechMetrics(duration: 14, wordCount: 16, wordsPerMinute: 69, transcribedFillerCount: 0))
 }

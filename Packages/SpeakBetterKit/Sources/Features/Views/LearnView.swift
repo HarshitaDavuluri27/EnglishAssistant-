@@ -65,7 +65,7 @@ struct LearnView: View {
 
     private var filters: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 HStack(spacing: Spacing.xs) {
                     SkillChip(title: "All", symbol: "square.grid.2x2", isSelected: viewModel.selectedSkill == nil) {
                         viewModel.selectedSkill = nil
@@ -77,9 +77,10 @@ struct LearnView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
             HStack {
                 Menu {
-                    Button("My level (\(viewModel.automaticLevel.rawValue))") { viewModel.levelOverride = nil }
+                    Button(Strings.Learn.myLevel(viewModel.automaticLevel.rawValue)) { viewModel.levelOverride = nil }
                     ForEach(viewModel.levels, id: \.self) { level in
                         Button(level.title) { viewModel.levelOverride = level }
                     }
@@ -97,7 +98,7 @@ struct LearnView: View {
 
     private var roadToC2: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Road to C2", subtitle: "LearnEnglish stops at C1. These challenges train what comes after: nuance, idioms, tone and argument.")
+            SectionHeader(Strings.Learn.roadToC2, subtitle: Strings.Learn.learnenglishStopsAtC1These)
             LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s) {
                 ForEach(viewModel.challengeKinds) { kind in
                     NavigationLink(value: ChallengeRoute(kind: kind)) {
@@ -114,12 +115,12 @@ struct LearnView: View {
                 }
             }
             NavigationLink(value: ChallengeRoute(kind: nil)) {
-                Label("Surprise me with a challenge", systemImage: "dice")
+                Label(Strings.Learn.surpriseMeWithAChallenge, systemImage: "dice")
             }
             .buttonStyle(.sbPrimary)
 
             if !viewModel.roadToC2Rows.isEmpty {
-                SectionHeader("Authentic British material", subtitle: "Real BBC and Guardian programmes and articles. Hard at first, and that's the point.")
+                SectionHeader(Strings.Learn.authenticBritishMaterial, subtitle: Strings.Learn.realBbcAndGuardianProgrammes)
                     .padding(.top, Spacing.s)
                 LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s) {
                     ForEach(viewModel.roadToC2Rows) { row in
@@ -146,7 +147,7 @@ private struct SkillChip: View {
                 .frame(minHeight: Layout.minimumTapTarget)
                 .foregroundStyle(isSelected ? Color.sbOnAccent : Color.sbPrimary)
                 .background(isSelected ? Color.sbAccent : Color.sbSurface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.sbSeparator, lineWidth: 1))
+                .overlay { Capsule().strokeBorder(Color.sbSeparator, lineWidth: 1) }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

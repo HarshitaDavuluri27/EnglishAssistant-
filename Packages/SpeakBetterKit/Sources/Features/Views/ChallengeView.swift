@@ -19,8 +19,8 @@ struct ChallengeView: View {
                     Label(notice, systemImage: "sparkles").font(.footnote).foregroundStyle(Color.sbSecondaryText)
                 }
 
-                Picker("Kind", selection: $viewModel.selectedKind) {
-                    Text("Any").tag(ChallengeKind?.none)
+                Picker(Strings.Challenge.kind, selection: $viewModel.selectedKind) {
+                    Text(Strings.Challenge.anyText).tag(ChallengeKind?.none)
                     ForEach(viewModel.kinds) { kind in
                         Text(kind.title).tag(ChallengeKind?.some(kind))
                     }
@@ -31,7 +31,7 @@ struct ChallengeView: View {
                 }
 
                 if viewModel.isGenerating && viewModel.challenge == nil {
-                    ProgressView("Making a challenge for you…")
+                    ProgressView(Strings.Challenge.makingAChallengeForYou)
                 }
 
                 if let challenge = viewModel.challenge {
@@ -44,14 +44,14 @@ struct ChallengeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Label(challenge.tip, systemImage: "lightbulb").font(.subheadline).foregroundStyle(Color.sbSecondaryText)
                         if !challenge.focusKeywords.isEmpty {
-                            Text("Phrases that could help: " + challenge.focusKeywords.joined(separator: ", "))
+                            Text(Strings.Challenge.phrasesThatCouldHelp + challenge.focusKeywords.joined(separator: ", "))
                                 .font(.footnote).foregroundStyle(Color.sbSecondaryText)
                         }
                         if let source = viewModel.sourceText {
                             Text(source).font(.caption).foregroundStyle(Color.sbSecondaryText)
                         }
                         NavigationLink(value: challenge) {
-                            Label("Answer aloud", systemImage: "mic.fill")
+                            Label(Strings.Challenge.answerAloud, systemImage: "mic.fill")
                         }
                         .buttonStyle(.sbPrimary)
                     }
@@ -59,7 +59,7 @@ struct ChallengeView: View {
 
                     if let answer = viewModel.answer {
                         VStack(alignment: .leading, spacing: Spacing.s) {
-                            SectionHeader("Or write your answer", subtitle: "You'll get grammar corrections and a polished version.")
+                            SectionHeader(Strings.Challenge.orWriteYourAnswer, subtitle: Strings.Challenge.youllGetGrammarCorrectionsAnd)
                             AnswerEditor(answer: answer)
                         }
                         .sbCard()
@@ -70,7 +70,7 @@ struct ChallengeView: View {
                 Button {
                     Task { await viewModel.generate() }
                 } label: {
-                    Label("New challenge", systemImage: "arrow.triangle.2.circlepath")
+                    Label(Strings.Challenge.newChallenge, systemImage: "arrow.triangle.2.circlepath")
                         .frame(minHeight: Layout.minimumTapTarget)
                 }
                 .disabled(viewModel.isGenerating)
@@ -80,7 +80,7 @@ struct ChallengeView: View {
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    SectionHeader("Classic challenges", subtitle: "Always here, to answer aloud as often as you like.")
+                    SectionHeader(Strings.Challenge.classicChallenges, subtitle: Strings.Challenge.alwaysHereToAnswerAloud)
                     ForEach(viewModel.classics) { scenario in
                         NavigationLink(value: scenario) { ScenarioCard(scenario: scenario) }
                             .buttonStyle(.plain)
@@ -91,7 +91,7 @@ struct ChallengeView: View {
             .sbReadableWidth()
         }
         .sbScreenBackground()
-        .navigationTitle("Road to C2")
+        .navigationTitle(Strings.Challenge.roadToC2)
         .task { await viewModel.load() }
     }
 }

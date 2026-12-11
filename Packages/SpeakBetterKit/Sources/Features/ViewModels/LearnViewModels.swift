@@ -15,13 +15,13 @@ extension LanguageModelAvailability {
         switch self {
         case .available: nil
         case .deviceNotEligible:
-            "This iPhone can't run Apple Intelligence, so you'll get SpeakBetter's own questions and a simpler check without grammar corrections."
+            Strings.Learn.thisIphoneCantRunApple
         case .notEnabled:
-            "Turn on Apple Intelligence in Settings to get fresh questions and grammar corrections. Until then, SpeakBetter's own questions are used."
+            Strings.Learn.turnOnAppleIntelligenceIn
         case .notReady:
-            "Apple Intelligence is still getting ready on this iPhone. SpeakBetter's own questions are used for now."
+            Strings.Learn.appleIntelligenceIsStillGetting
         case .unavailable:
-            "Apple Intelligence isn't available right now, so SpeakBetter's own questions and a simpler check are used."
+            Strings.Learn.appleIntelligenceIsntAvailableRight
         }
     }
 }
@@ -29,15 +29,15 @@ extension LanguageModelAvailability {
 extension FeedbackSource {
     public var questionsLabel: String {
         switch self {
-        case .onDeviceModel: "Written for you by Apple Intelligence on your iPhone"
-        case .builtInRules: "SpeakBetter's own questions"
+        case .onDeviceModel: Strings.Learn.writtenForYouByApple
+        case .builtInRules: Strings.Learn.speakbettersOwnQuestions
         }
     }
 
     public var checkLabel: String {
         switch self {
-        case .onDeviceModel: "Checked by Apple Intelligence on your iPhone"
-        case .builtInRules: "Built-in check: length and key language only, no grammar corrections"
+        case .onDeviceModel: Strings.Learn.checkedByAppleIntelligenceOn
+        case .builtInRules: Strings.Learn.builtInCheckLengthAnd
         }
     }
 }
@@ -45,7 +45,7 @@ extension FeedbackSource {
 enum LearnFormat {
     static func shortDate(_ date: Date, calendar: Calendar) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
+        formatter.locale = AppConstants.britishEnglish
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "d MMM"
@@ -55,7 +55,7 @@ enum LearnFormat {
     static func doneText(_ completions: [LessonCompletion], calendar: Calendar) -> String? {
         guard let latest = completions.max(by: { $0.date < $1.date }) else { return nil }
         let date = shortDate(latest.date, calendar: calendar)
-        return completions.count == 1 ? "Done \(date)" : "Done \(completions.count) times, last \(date)"
+        return completions.count == 1 ? Strings.Learn.done(date) : Strings.Learn.doneTimesLast(completions.count, date)
     }
 }
 
@@ -88,7 +88,7 @@ public final class LearnViewModel {
         public var doneText: String?
         public var id: String { lesson.id }
         public var isDone: Bool { doneText != nil }
-        public var detailText: String { "\(lesson.level.rawValue) · \(lesson.skill.title) · \(lesson.minutes) min" }
+        public var detailText: String { Strings.Learn.min(lesson.level.rawValue, lesson.skill.title, lesson.minutes) }
     }
 
     public struct Section: Identifiable, Equatable, Sendable {
@@ -113,7 +113,7 @@ public final class LearnViewModel {
     public let skills = LessonSkill.allCases
     public let levels = CEFRLevel.allCases.filter { $0 >= .b1 }
     public let challengeKinds = ChallengeKind.allCases
-    public let attribution = "Lessons open on LearnEnglish from the British Council, for your personal study. Their pages aren't copied into SpeakBetter, so mark a lesson done when you finish it."
+    public let attribution = Strings.Learn.lessonsOpenOnLearnenglishFrom
 
     private let profiles: any ProfileRepository
     private let lessonStore: any LessonProgressRepository
@@ -123,13 +123,13 @@ public final class LearnViewModel {
     private var profile = LearningProfile.default
     private var completions: [LessonCompletion] = []
 
-    public init(profiles: any ProfileRepository, lessons: any LessonProgressRepository, status: any LanguageModelStatusService,
-                catalogue: [ExternalLesson] = LessonCatalogue.all, calendar: Calendar = .current) {
-        self.profiles = profiles
-        self.lessonStore = lessons
+    public init(storage: LearnerStorage, status: any LanguageModelStatusService, context: AppContext,
+                catalogue: [ExternalLesson] = LessonCatalogue.all) {
+        self.profiles = storage.profiles
+        self.lessonStore = storage.progress.lessons
         self.status = status
         self.catalogue = catalogue
-        self.calendar = calendar
+        self.calendar = context.calendar
         rebuild()
     }
 
@@ -142,7 +142,7 @@ public final class LearnViewModel {
     public var browsingLevel: CEFRLevel { levelOverride ?? automaticLevel }
 
     public var levelMenuTitle: String {
-        levelOverride == nil ? "Level: \(browsingLevel.rawValue) (yours)" : "Level: \(browsingLevel.rawValue)"
+        levelOverride == nil ? Strings.Learn.levelYours(browsingLevel.rawValue) : Strings.Learn.level(browsingLevel.rawValue)
     }
 
     public func load() async {
@@ -151,7 +151,7 @@ public final class LearnViewModel {
             completions = try await lessonStore.completions()
             errorMessage = nil
         } catch {
-            errorMessage = "Your lesson progress couldn't be loaded: \(error.localizedDescription)"
+            errorMessage = Strings.Learn.yourLessonProgressCouldntBe(error.localizedDescription)
         }
         modelNotice = await status.availability().learnNotice
         rebuild()
@@ -187,21 +187,21 @@ public final class LearnViewModel {
             .map { row($0) }
 
         let done = lessons.filter { lesson in completions.contains { $0.lessonID == lesson.id } }.count
-        progressText = lessons.isEmpty ? "No lessons for this choice yet" : "\(done) of \(lessons.count) done"
+        progressText = lessons.isEmpty ? Strings.Learn.noLessonsForThisChoice : Strings.Learn.ofDone(done, lessons.count)
     }
 
     static func heading(for lessonLevel: CEFRLevel, browsing: CEFRLevel) -> (String, String) {
         if lessonLevel == .c2 {
-            return ("Authentic British material (C2)",
-                    "LearnEnglish stops at C1. Real BBC and Guardian programmes and articles at native speed, with your own follow-up questions.")
+            return (Strings.Learn.authenticBritishMaterialC2,
+                    Strings.Learn.learnenglishStopsAtC1Real)
         }
         if lessonLevel == browsing {
-            return ("Your level: \(lessonLevel.title)", "LearnEnglish lessons matched to where you are now.")
+            return (Strings.Learn.yourLevel(lessonLevel.title), Strings.Learn.learnenglishLessonsMatchedToWhere)
         }
         if lessonLevel > browsing {
-            return ("Stretch: \(lessonLevel.title)", "One level up, to keep you moving towards C2.")
+            return (Strings.Learn.stretch(lessonLevel.title), Strings.Learn.oneLevelUpToKeep)
         }
-        return ("Revision: \(lessonLevel.title)", "Lessons to keep sharp while you work with authentic material.")
+        return (Strings.Learn.revision(lessonLevel.title), Strings.Learn.lessonsToKeepSharpWhile)
     }
 }
 
@@ -241,10 +241,10 @@ public struct AnswerFeedbackViewModel: Equatable, Sendable {
         sourceText = feedback.source.checkLabel
         var checks: [String] = []
         if let answered = feedback.answersTheQuestion {
-            checks.append(answered ? "Answers the question" : "Doesn't quite answer the question")
+            checks.append(answered ? Strings.Learn.answersTheQuestion : Strings.Learn.doesntQuiteAnswerTheQuestion)
         }
         if let used = feedback.usedFocus {
-            checks.append(used ? "Uses \(focus)" : "Try to use \(focus)")
+            checks.append(used ? Strings.Learn.uses(focus) : Strings.Learn.tryToUse(focus))
         }
         self.checks = checks
         corrections = feedback.corrections.map {
@@ -253,7 +253,7 @@ public struct AnswerFeedbackViewModel: Equatable, Sendable {
         upgrades = feedback.upgrades.map { UpgradeRow(id: $0.id, original: $0.original, upgrade: $0.upgrade, example: $0.example) }
         improvedAnswer = feedback.improvedAnswer
         noCorrectionsText = feedback.source == .onDeviceModel && feedback.corrections.isEmpty
-            ? "No grammar mistakes found. Nicely done." : nil
+            ? Strings.Learn.noGrammarMistakesFoundNicely : nil
     }
 }
 
@@ -286,7 +286,7 @@ public final class AnswerViewModel {
     }
 
     public var wordCount: Int { SpeechMetricsCalculator.words(in: text).count }
-    public var wordCountText: String { wordCount == 1 ? "1 word" : "\(wordCount) words" }
+    public var wordCountText: String { wordCount == 1 ? Strings.Learn.n1Word : Strings.Learn.words(wordCount) }
     public var canCheck: Bool { wordCount >= 3 && !isChecking }
 
     public func check() async {
@@ -304,12 +304,12 @@ public final class AnswerViewModel {
                     date: now(), skill: .writing, level: context.level, kind: .lessonFollowUp,
                     rubric: result.rubric, source: result.source, title: title))
             } catch {
-                errorMessage = "Your feedback is below, but it couldn't be saved to your progress: \(error.localizedDescription)"
+                errorMessage = Strings.Learn.yourFeedbackIsBelowBut(error.localizedDescription)
             }
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = "Your answer couldn't be checked this time. Please try again."
+            errorMessage = Strings.Learn.yourAnswerCouldntBeChecked
         }
     }
 }
@@ -332,35 +332,39 @@ public final class LessonDetailViewModel {
     /// Answers typed for each question, kept while the screen is open.
     public private(set) var answers: [String: AnswerViewModel] = [:]
 
-    private let dependencies: AppDependencies
+    private let storage: LearnerStorage
+    private let coaching: CoachingProviders
+    private let context: AppContext
     private var profile = LearningProfile.default
     private var completions: [LessonCompletion] = []
 
-    public init(lesson: ExternalLesson, dependencies: AppDependencies) {
+    public init(lesson: ExternalLesson, storage: LearnerStorage, coaching: CoachingProviders, context: AppContext) {
         self.lesson = lesson
-        self.dependencies = dependencies
+        self.storage = storage
+        self.coaching = coaching
+        self.context = context
     }
 
     public var attribution: String { lesson.attribution }
-    public var openTitle: String { lesson.source == LessonSources.learnEnglish ? "Open the lesson" : "Open on \(lesson.source)" }
-    public var headerDetail: String { "\(lesson.level.title) · \(lesson.skill.title) · about \(lesson.minutes) minutes" }
-    public var focusText: String { "Focus: \(lesson.focus)" }
+    public var openTitle: String { lesson.source == LessonSources.learnEnglish ? Strings.Learn.openTheLesson : Strings.Learn.openOn(lesson.source) }
+    public var headerDetail: String { Strings.Learn.aboutMinutes(lesson.level.title, lesson.skill.title, lesson.minutes) }
+    public var focusText: String { Strings.Learn.focus(lesson.focus) }
     public var isDone: Bool { doneText != nil }
     public var ratingQuestion: String {
-        lesson.level == .c2 ? "How much did you understand?" : "How did the exercises go?"
+        lesson.level == .c2 ? Strings.Learn.howMuchDidYouUnderstand : Strings.Learn.howDidTheExercisesGo
     }
 
     public func load() async {
         do {
-            profile = try await dependencies.profiles.loadProfile()
-            completions = try await dependencies.stores.lessons.completions().filter { $0.lessonID == lesson.id }
+            profile = try await storage.profiles.loadProfile()
+            completions = try await storage.progress.lessons.completions().filter { $0.lessonID == lesson.id }
             errorMessage = nil
         } catch {
-            errorMessage = "Your lesson progress couldn't be loaded: \(error.localizedDescription)"
+            errorMessage = Strings.Learn.yourLessonProgressCouldntBe(error.localizedDescription)
         }
         level = profile.level(for: lesson.skill.languageSkill)
-        doneText = LearnFormat.doneText(completions, calendar: dependencies.calendar)
-        modelNotice = await dependencies.coaching.status.availability().learnNotice
+        doneText = LearnFormat.doneText(completions, calendar: context.calendar)
+        modelNotice = await coaching.status.availability().learnNotice
         if questions.isEmpty { await loadQuestions() }
     }
 
@@ -370,7 +374,7 @@ public final class LessonDetailViewModel {
         defer { isLoadingQuestions = false }
         let lesson = lesson, level = level
         do {
-            let fresh = try await CoachingCalls.questions(for: lesson, level: level, with: dependencies.coaching.followUps)
+            let fresh = try await CoachingCalls.questions(for: lesson, level: level, with: coaching.followUps)
             questions = fresh
             questionsLabel = fresh.first?.source.questionsLabel
             // Built here, not while the view draws, and kept for questions that stay.
@@ -380,7 +384,7 @@ public final class LessonDetailViewModel {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = "Follow-up questions couldn't be loaded. Please try again."
+            errorMessage = Strings.Learn.followUpQuestionsCouldntBe
         }
     }
 
@@ -393,8 +397,8 @@ public final class LessonDetailViewModel {
         var context = question.context
         context.mode = .written
         return AnswerViewModel(id: question.id, title: lesson.title, context: context,
-                               checker: dependencies.coaching.answers, results: dependencies.stores.results,
-                               now: dependencies.now)
+                               checker: coaching.answers, results: storage.progress.results,
+                               now: self.context.now)
     }
 
     /// A spoken question as a practice scenario, answered with the recorder.
@@ -404,25 +408,25 @@ public final class LessonDetailViewModel {
 
     /// Records that the learner finished the lesson on the source site.
     public func markDone(rating: SelfRating?) async {
-        let completion = LessonCompletion(lessonID: lesson.id, date: dependencies.now(), rating: rating)
+        let completion = LessonCompletion(lessonID: lesson.id, date: context.now(), rating: rating)
         do {
-            try await dependencies.stores.lessons.saveCompletion(completion)
+            try await storage.progress.lessons.saveCompletion(completion)
             completions.append(completion)
-            doneText = LearnFormat.doneText(completions, calendar: dependencies.calendar)
+            doneText = LearnFormat.doneText(completions, calendar: context.calendar)
             errorMessage = nil
         } catch {
-            errorMessage = "This lesson couldn't be marked done: \(error.localizedDescription)"
+            errorMessage = Strings.Learn.thisLessonCouldntBeMarked(error.localizedDescription)
             return
         }
         // A listening lesson at or above the working level counts towards the listening level.
         let workingLevel = profile.level(for: .listening)
         guard let rating, lesson.skill == .listening, lesson.level >= workingLevel else { return }
         do {
-            try await dependencies.stores.results.saveResult(PracticeResult(
+            try await storage.progress.results.saveResult(PracticeResult(
                 date: completion.date, skill: .listening, level: workingLevel, kind: .listeningLesson,
                 rubric: rating.rubric, source: .builtInRules, title: lesson.title))
         } catch {
-            errorMessage = "Marked done, but your listening progress couldn't be saved: \(error.localizedDescription)"
+            errorMessage = Strings.Learn.markedDoneButYourListening(error.localizedDescription)
         }
     }
 }
@@ -444,47 +448,52 @@ public final class ChallengeViewModel {
     /// The fixed challenges, always available to answer aloud.
     public let classics: [Scenario]
 
-    private let dependencies: AppDependencies
+    private let storage: LearnerStorage
+    private let coaching: CoachingProviders
+    private let context: AppContext
     private var level: CEFRLevel = .b1
 
-    public init(kind: ChallengeKind? = nil, dependencies: AppDependencies, classics: [Scenario] = ScenarioCatalogue.scenarios(in: .challenge)) {
+    public init(kind: ChallengeKind? = nil, storage: LearnerStorage, coaching: CoachingProviders, context: AppContext,
+                classics: [Scenario] = ScenarioCatalogue.scenarios(in: .challenge)) {
         self.selectedKind = kind
-        self.dependencies = dependencies
+        self.storage = storage
+        self.coaching = coaching
+        self.context = context
         self.classics = classics
     }
 
-    public var title: String { selectedKind?.title ?? "C1 to C2 challenges" }
+    public var title: String { selectedKind?.title ?? Strings.Learn.c1ToC2Challenges }
     public var summary: String {
-        selectedKind?.summary ?? "Fresh tasks on nuance, idioms, tone and argument: what separates C1 from C2."
+        selectedKind?.summary ?? Strings.Learn.freshTasksOnNuanceIdioms
     }
-    public var levelText: String? { challenge?.level.map { "Pitched at \($0.title)" } }
+    public var levelText: String? { challenge?.level.map { Strings.Learn.pitchedAt($0.title) } }
 
     public func load() async {
-        level = (try? await dependencies.profiles.loadProfile())?.level(for: .speaking) ?? .b1
-        modelNotice = await dependencies.coaching.status.availability().learnNotice
+        level = (try? await storage.profiles.loadProfile())?.level(for: .speaking) ?? .b1
+        modelNotice = await coaching.status.availability().learnNotice
         if challenge == nil { await generate() }
     }
 
     public func generate() async {
         isGenerating = true
         defer { isGenerating = false }
-        let request = ChallengeRequest(kind: selectedKind, level: level, seed: dependencies.randomSeed())
+        let request = ChallengeRequest(kind: selectedKind, level: level, seed: context.randomSeed())
         do {
-            let scenario = try await CoachingCalls.challenge(for: request, with: dependencies.coaching.challenges)
+            let scenario = try await CoachingCalls.challenge(for: request, with: coaching.challenges)
             challenge = scenario
             if case .generated(let source) = scenario.origin {
-                sourceText = source == .onDeviceModel ? "New challenge from Apple Intelligence" : "From SpeakBetter's own challenges"
+                sourceText = source == .onDeviceModel ? Strings.Learn.newChallengeFromAppleIntelligence : Strings.Learn.fromSpeakbettersOwnChallenges
             }
             var context = scenario.answerContext
             context.mode = .written
             answer = AnswerViewModel(id: scenario.id, title: scenario.title, context: context,
-                                     checker: dependencies.coaching.answers, results: dependencies.stores.results,
-                                     now: dependencies.now)
+                                     checker: coaching.answers, results: storage.progress.results,
+                                     now: self.context.now)
             errorMessage = nil
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = "A new challenge couldn't be made. Please try again."
+            errorMessage = Strings.Learn.aNewChallengeCouldntBe
         }
     }
 }

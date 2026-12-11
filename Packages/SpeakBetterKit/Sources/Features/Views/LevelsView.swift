@@ -10,9 +10,9 @@ struct LevelsSummaryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Your path to \(viewModel.targetLevel.rawValue)", subtitle: viewModel.roadmapSummary)
+            SectionHeader(Strings.Levels.yourPathTo(viewModel.targetLevel.rawValue), subtitle: viewModel.roadmapSummary)
             if viewModel.needsLevelChoice {
-                Text("Choose your current level for speaking, listening and writing so practice is pitched right.")
+                Text(Strings.Levels.chooseYourCurrentLevelFor)
                     .font(.subheadline)
                     .foregroundStyle(Color.sbSecondaryText)
             }
@@ -26,15 +26,15 @@ struct LevelsSummaryCard: View {
                     .font(.subheadline)
                     ProgressView(value: row.progress)
                         .tint(Color.sbGrowth)
-                        .accessibilityLabel("\(row.title) progress towards the next level")
+                        .accessibilityLabel(Strings.Levels.progressTowardsTheNextLevel(row.title))
                         .accessibilityValue(row.progressText)
                 }
             }
             if viewModel.levelCheckDue {
-                StatusBadge("Time for your monthly level check", symbol: "checkmark.seal", tone: .improve)
+                StatusBadge(Strings.Levels.timeForYourMonthlyLevel, symbol: "checkmark.seal", tone: .improve)
             }
             Button(action: onOpen) {
-                Label(viewModel.needsLevelChoice ? "Set your levels" : "Levels and goal", systemImage: "chart.bar.xaxis")
+                Label(viewModel.needsLevelChoice ? Strings.Levels.setYourLevels : Strings.Levels.levelsAndGoal, systemImage: "chart.bar.xaxis")
             }
             .buttonStyle(.sbPrimary)
         }
@@ -50,11 +50,11 @@ struct LevelsView: View {
     var body: some View {
         Form {
             if viewModel.needsLevelChoice {
-                Section("Where are you now?") {
-                    Text("Pick the level that feels right. You can change each skill separately below.")
+                Section(Strings.Levels.whereAreYouNow) {
+                    Text(Strings.Levels.pickTheLevelThatFeels)
                         .font(.subheadline)
                         .foregroundStyle(Color.sbSecondaryText)
-                    Picker("All skills", selection: Binding(
+                    Picker(Strings.Levels.allSkills, selection: Binding(
                         get: { viewModel.level(for: .speaking) },
                         set: { level in Task { await viewModel.setAllLevels(level) } }
                     )) {
@@ -65,7 +65,7 @@ struct LevelsView: View {
 
             ForEach(viewModel.rows) { row in
                 Section {
-                    Picker("Working level", selection: Binding(
+                    Picker(Strings.Levels.workingLevel, selection: Binding(
                         get: { row.level },
                         set: { level in Task { await viewModel.setLevel(level, for: row.skill) } }
                     )) {
@@ -78,7 +78,7 @@ struct LevelsView: View {
                         .tint(Color.sbGrowth)
                     if let suggestion = row.suggestionText, let level = row.suggestedLevel {
                         Text(suggestion).font(.subheadline)
-                        Button("Change to \(level.rawValue)") { Task { await viewModel.acceptSuggestion(for: row.skill) } }
+                        Button(Strings.Levels.changeTo(level.rawValue)) { Task { await viewModel.acceptSuggestion(for: row.skill) } }
                     }
                 } header: {
                     Label(row.title, systemImage: row.symbolName)
@@ -86,7 +86,7 @@ struct LevelsView: View {
             }
 
             Section {
-                Picker("Goal", selection: Binding(
+                Picker(Strings.Levels.goal, selection: Binding(
                     get: { viewModel.targetLevel },
                     set: { level in Task { await viewModel.setTarget(level) } }
                 )) {
@@ -103,44 +103,44 @@ struct LevelsView: View {
                 Text(viewModel.roadmapSummary).font(.subheadline)
                 Text(viewModel.estimateNote).font(.footnote).foregroundStyle(Color.sbSecondaryText)
             } header: {
-                Text("Roadmap")
+                Text(Strings.Levels.roadmap)
             }
 
             Section {
-                Stepper("\(viewModel.dailyMinutes) minutes a day", value: Binding(
+                Stepper(Strings.Levels.minutesADay(viewModel.dailyMinutes), value: Binding(
                     get: { viewModel.dailyMinutes },
                     set: { minutes in Task { await viewModel.setDailyMinutes(minutes) } }
                 ), in: DailyPlanBuilder.minimumMinutes...60)
                 Text(viewModel.dailyTargetText).font(.subheadline)
                 if viewModel.dailyMinutes != viewModel.suggestedDailyMinutes {
-                    Button("Use \(viewModel.suggestedDailyMinutes) minutes") { Task { await viewModel.useSuggestedDailyMinutes() } }
+                    Button(Strings.Levels.useMinutes(viewModel.suggestedDailyMinutes)) { Task { await viewModel.useSuggestedDailyMinutes() } }
                 }
                 Text(viewModel.focusSkillText).font(.footnote).foregroundStyle(Color.sbSecondaryText)
             } header: {
-                Text("How much to practise")
+                Text(Strings.Levels.howMuchToPractise)
             }
 
             Section {
-                Text("Every four weeks, try a short challenge one level up and check your levels still feel right.")
+                Text(Strings.Levels.everyFourWeeksTryA)
                     .font(.subheadline)
                 NavigationLink(value: viewModel.levelCheckScenario) {
-                    Label("Try a challenge one level up", systemImage: "mountain.2")
+                    Label(Strings.Levels.tryAChallengeOneLevel, systemImage: "mountain.2")
                 }
-                Button(viewModel.levelCheckDue ? "Mark this month's check as done" : "Check done") {
+                Button(viewModel.levelCheckDue ? Strings.Levels.markThisMonthsCheckAs : Strings.Levels.checkDone) {
                     Task { await viewModel.completeLevelCheck() }
                 }
             } header: {
-                Text("Level check")
+                Text(Strings.Levels.levelCheck)
             }
 
             if let error = viewModel.errorMessage {
                 Text(error).font(.footnote).foregroundStyle(Color.sbSecondaryText)
             }
         }
-        .navigationTitle("Levels and goal")
+        .navigationTitle(Strings.Levels.levelsAndGoal)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
+                Button(Strings.Levels.done) { dismiss() }
             }
         }
         .task { await viewModel.load() }

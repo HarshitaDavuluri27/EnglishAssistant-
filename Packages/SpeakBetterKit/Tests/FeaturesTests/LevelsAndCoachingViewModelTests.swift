@@ -10,7 +10,7 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
 struct LevelsViewModelTests {
     func make(profile: LearningProfile = .default, results: [PracticeResult] = []) -> (LevelsViewModel, InMemoryLearningRepository) {
         let repository = InMemoryLearningRepository(profile: profile)
-        let vm = LevelsViewModel(profiles: repository, results: InMemoryProgressStore(results: results), now: { now }, calendar: .current)
+        let vm = LevelsViewModel(storage: testStorage(repository, progress: ProgressStores(InMemoryProgressStore(results: results))), context: fixedContext(now: now))
         return (vm, repository)
     }
 
@@ -99,8 +99,7 @@ struct TodayAdaptivePlanTests {
         profile.dailyMinutes = 20
         profile.skillLevels = [.speaking: .b2, .listening: .b2, .writing: .b1]
         let repository = InMemoryLearningRepository(profile: profile)
-        let vm = TodayViewModel(profiles: repository, sessions: repository, now: { now }, calendar: .current,
-                                results: InMemoryProgressStore())
+        let vm = TodayViewModel(storage: testStorage(repository), context: fixedContext(now: now))
         await vm.load()
         #expect(vm.planRows.map(\.title).contains("Writing"))
         #expect(vm.planSummary == "20 minutes")
@@ -108,7 +107,7 @@ struct TodayAdaptivePlanTests {
 
     @Test func recommendationSuitsTheLevel() async {
         let repository = InMemoryLearningRepository()
-        let vm = TodayViewModel(profiles: repository, sessions: repository, now: { now }, calendar: .current)
+        let vm = TodayViewModel(storage: testStorage(repository), context: fixedContext(now: now))
         await vm.load()
         #expect((vm.recommendedScenario.level ?? .b1) <= .b2)
     }
@@ -121,8 +120,8 @@ struct ScenarioGeneratorViewModelTests {
         var profile = LearningProfile.default
         profile.skillLevels = [.speaking: .c1]
         let vm = ScenarioGeneratorViewModel(
-            profiles: InMemoryLearningRepository(profile: profile), generators: CoachingProviders.builtIn.scenarios,
-            status: FixedLanguageModelStatus(.notEnabled), randomSeed: { 7 })
+            profiles: InMemoryLearningRepository(profile: profile),
+            coaching: coaching(status: FixedLanguageModelStatus(.notEnabled)), context: fixedContext(now: .now, seed: 7))
         await vm.load()
         #expect(vm.levelText == "Pitched at C1 Advanced")
         #expect(vm.engineNote.contains("isn't available"))
@@ -141,8 +140,9 @@ struct ScenarioGeneratorViewModelTests {
 
     @Test func reportsAFailureInPlainWords() async {
         let vm = ScenarioGeneratorViewModel(
-            profiles: InMemoryLearningRepository(), generators: Preferred(primary: nil, fallback: Broken()),
-            status: FixedLanguageModelStatus(.available), randomSeed: { 1 })
+            profiles: InMemoryLearningRepository(),
+            coaching: coaching(status: FixedLanguageModelStatus(.available), scenarios: Preferred(primary: nil, fallback: Broken())),
+            context: fixedContext(now: .now))
         await vm.generate()
         #expect(vm.errorMessage?.contains("try again") == true)
         #expect(vm.scenario == nil)
@@ -222,4 +222,12 @@ struct SessionCoachingTests {
         }
         #expect(message.contains("no transcript"))
     }
+}
+
+private func coaching(status: any LanguageModelStatusService,
+                      scenarios: Preferred<any ScenarioGenerator> = CoachingProviders.builtIn.scenarios) -> CoachingProviders {
+    var coaching = CoachingProviders.builtIn
+    coaching.status = status
+    coaching.scenarios = scenarios
+    return coaching
 }

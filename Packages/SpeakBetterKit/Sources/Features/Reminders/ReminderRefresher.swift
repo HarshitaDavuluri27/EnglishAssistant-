@@ -13,20 +13,14 @@ public struct ReminderRefresher: Sendable {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
 
-    public init(
-        profiles: any ProfileRepository,
-        sessions: any PracticeSessionRepository,
-        scheduler: any ReminderScheduler,
-        planner: ReminderPlanner = ReminderPlanner(),
-        now: @escaping @Sendable () -> Date,
-        calendar: Calendar
-    ) {
-        self.profiles = profiles
-        self.sessions = sessions
+    public init(storage: LearnerStorage, scheduler: any ReminderScheduler, context: AppContext,
+                planner: ReminderPlanner = ReminderPlanner()) {
+        self.profiles = storage.profiles
+        self.sessions = storage.sessions
         self.scheduler = scheduler
         self.planner = planner
-        self.now = now
-        self.calendar = calendar
+        self.now = context.now
+        self.calendar = context.calendar
     }
 
     /// The reminders that would be scheduled right now, soonest first.

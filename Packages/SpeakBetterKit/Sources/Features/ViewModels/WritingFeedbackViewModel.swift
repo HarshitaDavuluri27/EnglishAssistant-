@@ -57,12 +57,12 @@ public struct WritingFeedbackViewModel: Equatable, Sendable {
 
     public init(text: String, feedback: WritingFeedback, task: WritingTask) {
         overall = feedback.overall
-        overallTitle = "Overall: \(feedback.overall.title)"
+        overallTitle = Strings.WritingPractice.overall(feedback.overall.title)
         sourceNote = WritingCopy.sourceNote(feedback.source)
-        wordCountText = "\(feedback.wordCount) words (task: \(task.lengthText))"
+        wordCountText = Strings.WritingPractice.wordsTask(feedback.wordCount, task.lengthText)
         criteria = WritingCriterion.allCases.map { criterion in
             let level = feedback.scores[criterion]
-            return CriterionRow(id: criterion.rawValue, title: criterion.title, levelTitle: level?.title ?? "Not checked", level: level)
+            return CriterionRow(id: criterion.rawValue, title: criterion.title, levelTitle: level?.title ?? Strings.WritingPractice.notChecked, level: level)
         }
         let numbered = feedback.corrections.enumerated().map { ($0.offset + 1, $0.element) }
         corrections = numbered.map { number, correction in
@@ -77,8 +77,8 @@ public struct WritingFeedbackViewModel: Equatable, Sendable {
         modelParagraph = feedback.modelParagraph
         rewrite = RewriteTaskBuilder.make(feedback: feedback, task: task)
         noCorrectionsText = switch (feedback.source, feedback.corrections.isEmpty) {
-        case (.onDeviceModel, true): "No corrections this time. Well done."
-        case (.builtInRules, _): "Corrections need Apple Intelligence, so none are shown."
+        case (.onDeviceModel, true): Strings.WritingPractice.noCorrectionsThisTimeWell
+        case (.builtInRules, _): Strings.WritingPractice.correctionsNeedAppleIntelligenceSo
         default: nil
         }
     }
@@ -129,15 +129,15 @@ public struct RewriteComparisonViewModel: Equatable, Sendable {
     public init(_ comparison: RewriteComparison) {
         rows = comparison.items.map { item in
             let title = switch item.outcome {
-            case .fixed: "Fixed"
-            case .changed: "Rewritten another way"
-            case .unchanged: "Still there"
+            case .fixed: Strings.WritingPractice.fixed
+            case .changed: Strings.WritingPractice.rewrittenAnotherWay
+            case .unchanged: Strings.WritingPractice.stillThere
             }
             return Row(id: item.id, original: item.original, suggestion: item.suggestion, outcomeTitle: title, isResolved: item.outcome != .unchanged)
         }
         summary = comparison.items.isEmpty
-            ? "There were no corrections to compare."
-            : "You dealt with \(comparison.resolvedCount) of \(comparison.items.count) corrections from memory."
-        wordCountText = "\(comparison.wordCountBefore) words before, \(comparison.wordCountAfter) now."
+            ? Strings.WritingPractice.thereWereNoCorrectionsTo
+            : Strings.WritingPractice.youDealtWithOfCorrections(comparison.resolvedCount, comparison.items.count)
+        wordCountText = Strings.WritingPractice.wordsBeforeNow(comparison.wordCountBefore, comparison.wordCountAfter)
     }
 }

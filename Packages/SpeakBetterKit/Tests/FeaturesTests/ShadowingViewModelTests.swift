@@ -37,7 +37,7 @@ struct ShadowingViewModelTests {
                                    speech: FakeSpeechRecognizer(result: .success(retrySays ?? betterText)),
                                    repository: InMemoryLearningRepository(),
                                    stores: ProgressStores(store))
-        deps.synthesis = synthesis
+        deps.audio.synthesis = synthesis
         if let answers {
             var coaching = CoachingProviders.builtIn
             coaching.answers = Preferred(primary: answers, fallback: RuleBasedAnswerChecker())

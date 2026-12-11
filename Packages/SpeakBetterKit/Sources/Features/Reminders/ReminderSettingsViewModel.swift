@@ -30,15 +30,14 @@ public final class ReminderSettingsViewModel {
         scheduler: any ReminderScheduler,
         permissionStatus: any ReminderPermissionStatusProvider,
         refresher: ReminderRefresher,
-        now: @escaping @Sendable () -> Date,
-        calendar: Calendar
+        context: AppContext
     ) {
         self.profiles = profiles
         self.scheduler = scheduler
         self.permissionStatus = permissionStatus
         self.refresher = refresher
-        self.now = now
-        self.calendar = calendar
+        self.now = context.now
+        self.calendar = context.calendar
     }
 
     // MARK: - Actions
@@ -49,7 +48,7 @@ public final class ReminderSettingsViewModel {
             apply(try await profiles.loadProfile().reminders)
             errorMessage = nil
         } catch {
-            errorMessage = "Your reminder settings couldn't be loaded: \(error.localizedDescription)"
+            errorMessage = Strings.Reminders.yourReminderSettingsCouldntBe(error.localizedDescription)
         }
         await updateNextReminder()
     }
@@ -111,9 +110,9 @@ public final class ReminderSettingsViewModel {
     public var permissionMessage: String? {
         switch permission {
         case .denied:
-            "Notifications are turned off for SpeakBetter, so reminders can't appear. You can turn them on in Settings whenever you like."
+            Strings.Reminders.notificationsAreTurnedOffFor
         case .notAsked where !isEnabled:
-            "When you turn reminders on, your iPhone will ask if SpeakBetter can send notifications. Reminders are set up on this iPhone, and nothing is sent anywhere."
+            Strings.Reminders.whenYouTurnRemindersOn
         default:
             nil
         }
@@ -123,16 +122,16 @@ public final class ReminderSettingsViewModel {
 
     public var nextReminderText: String? {
         guard permission == .allowed, isEnabled else { return nil }
-        guard let next = nextReminder else { return "You're all set. There's nothing to remind you about for now." }
-        let when = "\(dayText(next.date)) at \(timeText(next.date))"
+        guard let next = nextReminder else { return Strings.Reminders.youreAllSetTheresNothing }
+        let when = Strings.Reminders.at(dayText(next.date), timeText(next.date))
         switch next.kind {
-        case .daily: return "Next reminder: \(when)."
-        case .missedDay: return "Next: a friendly nudge \(when)."
+        case .daily: return Strings.Reminders.nextReminder(when)
+        case .missedDay: return Strings.Reminders.nextAFriendlyNudge(when)
         }
     }
 
-    public let dailyExplanation = "One reminder a day at the time you choose. If you've already practised that day, it stays quiet."
-    public let nudgeExplanation = "If you miss a day, you'll get a kind nudge the day after instead of the usual reminder. Never more than one a day."
+    public let dailyExplanation = Strings.Reminders.oneReminderADayAt
+    public let nudgeExplanation = Strings.Reminders.ifYouMissADay
 
     // MARK: - Private
 
@@ -145,11 +144,11 @@ public final class ReminderSettingsViewModel {
             try await profiles.saveProfile(profile)
             errorMessage = nil
         } catch {
-            errorMessage = "Your reminder settings couldn't be saved: \(error.localizedDescription)"
+            errorMessage = Strings.Reminders.yourReminderSettingsCouldntBe2(error.localizedDescription)
             return
         }
         if !(await refresher.refresh()) {
-            errorMessage = "Your reminders couldn't be scheduled. They'll be tried again next time you open SpeakBetter."
+            errorMessage = Strings.Reminders.yourRemindersCouldntBeScheduled
         }
         await updateNextReminder()
     }
@@ -172,10 +171,10 @@ public final class ReminderSettingsViewModel {
 
     private func dayText(_ date: Date) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now()), to: calendar.startOfDay(for: date)).day
-        if days == 0 { return "today" }
-        if days == 1 { return "tomorrow" }
+        if days == 0 { return Strings.Reminders.today }
+        if days == 1 { return Strings.Reminders.tomorrow }
         let weekday = date.formatted(Date.FormatStyle(locale: calendar.locale ?? .current, calendar: calendar,
                                                       timeZone: calendar.timeZone).weekday(.wide))
-        return "on \(weekday)"
+        return Strings.Reminders.on(weekday)
     }
 }

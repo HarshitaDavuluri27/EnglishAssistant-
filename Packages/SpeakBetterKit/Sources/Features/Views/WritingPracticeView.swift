@@ -57,11 +57,11 @@ struct WritingPracticeView: View {
         .toolbar {
             if model.isChecking {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { model.cancel() }
+                    Button(Strings.WritingPractice.cancel) { model.cancel() }
                 }
             } else if model.phase == .rewriting {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Back to feedback") { model.cancelRewrite() }
+                    Button(Strings.WritingPractice.backToFeedback) { model.cancelRewrite() }
                 }
             }
         }
@@ -92,9 +92,9 @@ struct WritingPracticeView: View {
                 .scrollContentBackground(.hidden)
                 .padding(Spacing.xs)
                 .background(Color.sbCanvas, in: RoundedRectangle(cornerRadius: Radius.control))
-                .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Color.sbSeparator))
+                .overlay { RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Color.sbSeparator) }
                 .disabled(model.isChecking)
-                .accessibilityLabel(model.isRewriting ? "Your rewrite" : "Your writing")
+                .accessibilityLabel(model.isRewriting ? Strings.WritingPractice.yourRewrite : Strings.WritingPractice.yourWriting)
             HStack {
                 Label(model.wordCountText, systemImage: model.lengthStatus == .withinRange ? "checkmark.circle" : "text.word.spacing")
                     .font(.footnote)
@@ -116,12 +116,12 @@ struct WritingPracticeView: View {
 
     private func rewriteCard(_ rewrite: RewriteTask) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Now rewrite it", subtitle: rewrite.instruction)
+            SectionHeader(Strings.WritingPractice.nowRewriteIt, subtitle: rewrite.instruction)
             ForEach(rewrite.checklist, id: \.self) { item in
                 Label(item, systemImage: "circle").font(.subheadline).foregroundStyle(Color.sbPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button("Start my rewrite") { model.startRewrite() }
+            Button(Strings.WritingPractice.startMyRewrite) { model.startRewrite() }
                 .buttonStyle(.sbPrimary)
         }
         .sbCard()
@@ -129,12 +129,12 @@ struct WritingPracticeView: View {
 
     private func rewriteInstructions(_ rewrite: RewriteTask) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Your rewrite", subtitle: rewrite.instruction)
+            SectionHeader(Strings.WritingPractice.yourRewrite, subtitle: rewrite.instruction)
             ForEach(rewrite.checklist, id: \.self) { item in
                 Label(item, systemImage: "circle").font(.subheadline).foregroundStyle(Color.sbPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Toggle("Show hints", isOn: $model.showsHints)
+            Toggle(Strings.WritingPractice.showHints, isOn: $model.showsHints)
                 .tint(Color.sbAccent)
             ForEach(model.hints) { hint in
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -142,7 +142,7 @@ struct WritingPracticeView: View {
                     Text(hint.suggestion).font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("Instead of \(hint.original), \(hint.suggestion)")
+                .accessibilityLabel(Strings.WritingPractice.insteadOf(hint.original, hint.suggestion))
             }
         }
         .sbCard()
@@ -150,7 +150,7 @@ struct WritingPracticeView: View {
 
     private func comparisonCard(_ comparison: RewriteComparisonViewModel) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SectionHeader("Compared with your first version", subtitle: comparison.summary)
+            SectionHeader(Strings.WritingPractice.comparedWithYourFirstVersion, subtitle: comparison.summary)
             ForEach(comparison.rows) { row in
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -194,7 +194,7 @@ struct WritingFeedbackSection: View {
             .sbCard()
 
             VStack(alignment: .leading, spacing: Spacing.s) {
-                SectionHeader("Your writing", subtitle: feedback.corrections.isEmpty ? nil : "Numbered words have a correction below.")
+                SectionHeader(Strings.WritingPractice.yourWriting, subtitle: feedback.corrections.isEmpty ? nil : Strings.WritingPractice.numberedWordsHaveACorrection)
                 Text(markedText)
                     .font(.body)
                     .foregroundStyle(Color.sbPrimary)
@@ -205,9 +205,9 @@ struct WritingFeedbackSection: View {
 
             VStack(alignment: .leading, spacing: Spacing.s) {
                 HStack {
-                    SectionHeader("Corrections")
+                    SectionHeader(Strings.WritingPractice.corrections)
                     if !feedback.corrections.isEmpty || !feedback.upgrades.isEmpty {
-                        Button("Save all") { Task { await model.saveAll() } }
+                        Button(Strings.WritingPractice.saveAll) { Task { await model.saveAll() } }
                             .font(.subheadline.weight(.semibold))
                     }
                 }
@@ -224,7 +224,7 @@ struct WritingFeedbackSection: View {
 
             if !feedback.upgrades.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    SectionHeader("Richer vocabulary", subtitle: "Words to stretch towards C1 and C2.")
+                    SectionHeader(Strings.WritingPractice.richerVocabulary, subtitle: Strings.WritingPractice.wordsToStretchTowardsC1)
                     ForEach(feedback.upgrades) { row in
                         VStack(alignment: .leading, spacing: Spacing.xxs) {
                             Text("\(row.original) → \(row.upgrade)").font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
@@ -247,7 +247,7 @@ struct WritingFeedbackSection: View {
                         Label(item, systemImage: "arrow.up.right").font(.subheadline).foregroundStyle(Color.sbPrimary)
                     }
                     if let paragraph = feedback.modelParagraph {
-                        Text("One paragraph at the next level").font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
+                        Text(Strings.WritingPractice.oneParagraphAtTheNext).font(.subheadline.weight(.semibold)).foregroundStyle(Color.sbPrimary)
                         Text(paragraph).font(.subheadline).foregroundStyle(Color.sbSecondaryText).italic()
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -289,11 +289,11 @@ struct CorrectionCard: View {
             Label(row.original, systemImage: "arrow.uturn.backward")
                 .font(.subheadline)
                 .foregroundStyle(Color.sbSecondaryText)
-                .accessibilityLabel("You wrote: \(row.original)")
+                .accessibilityLabel(Strings.WritingPractice.youWrote(row.original))
             Label(row.suggestion, systemImage: "checkmark.circle")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.sbPrimary)
-                .accessibilityLabel("Try: \(row.suggestion)")
+                .accessibilityLabel(Strings.WritingPractice.tryText(row.suggestion))
             if !row.explanation.isEmpty {
                 Text(row.explanation).font(.footnote).foregroundStyle(Color.sbSecondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -310,7 +310,7 @@ struct SaveButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label(isSaved ? "Saved to My English" : "Save to My English", systemImage: isSaved ? "bookmark.fill" : "bookmark")
+            Label(isSaved ? Strings.WritingPractice.savedToMyEnglish : Strings.WritingPractice.saveToMyEnglish, systemImage: isSaved ? "bookmark.fill" : "bookmark")
                 .font(.footnote.weight(.semibold))
         }
         .disabled(isSaved)

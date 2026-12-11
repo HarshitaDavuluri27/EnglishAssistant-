@@ -65,8 +65,8 @@ private func dependencies(profile: LearningProfile = .default, store: InMemoryPr
         recorder: FakeAudioRecorder(), playback: FakePlayback(),
         speech: FakeSpeechRecognizer(result: .success("Hello")),
         repository: InMemoryLearningRepository(profile: profile),
-        now: { fixedNow }, calendar: calendar(),
-        coaching: coaching, stores: ProgressStores(store))
+        stores: ProgressStores(store), coaching: coaching,
+        context: AppContext(now: { fixedNow }, calendar: calendar()))
 }
 
 private func withModel(answers: any AnswerChecker = ModelAnswerChecker(), followUps: any FollowUpQuestionProvider = ModelFollowUps(),
@@ -385,7 +385,7 @@ struct ChallengeViewModelTests {
     @Test func surpriseMeAndNewChallengeGiveANewTask() async {
         let seeds = SeedCounter()
         var deps = dependencies()
-        deps.randomSeed = { seeds.next() }
+        deps.context.randomSeed = { seeds.next() }
         let vm = ChallengeViewModel(kind: nil, dependencies: deps)
         #expect(vm.title == "C1 to C2 challenges")
         await vm.load()

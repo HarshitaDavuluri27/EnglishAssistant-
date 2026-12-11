@@ -14,13 +14,13 @@ struct WritingEntryLink: View {
             } label: {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     HStack {
-                        Label("Writing practice", systemImage: "pencil.line")
+                        Label(Strings.WritingHome.writingPractice, systemImage: "pencil.line")
                             .font(.headline)
                             .foregroundStyle(Color.sbPrimary)
                         Spacer()
                         Image(systemName: "chevron.right").foregroundStyle(Color.sbSecondaryText).accessibilityHidden(true)
                     }
-                    Text("Emails, messages, opinions and workplace writing, with feedback and a rewrite.")
+                    Text(Strings.WritingHome.emailsMessagesOpinionsAndWorkplace)
                         .font(.subheadline)
                         .foregroundStyle(Color.sbSecondaryText)
                         .multilineTextAlignment(.leading)
@@ -54,7 +54,7 @@ struct WritingHomeView: View {
                         Button {
                             Task { await model.generateTask() }
                         } label: {
-                            Label(model.isGenerating ? "Making a task…" : "New task from Apple Intelligence", systemImage: "sparkles")
+                            Label(model.isGenerating ? Strings.WritingHome.makingATask : Strings.WritingHome.newTaskFromAppleIntelligence, systemImage: "sparkles")
                         }
                         .buttonStyle(.sbPrimary)
                         .disabled(!model.canGenerateTask)
@@ -87,11 +87,11 @@ struct WritingHomeView: View {
 
                 if !model.history.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        SectionHeader("Your recent writing")
+                        SectionHeader(Strings.WritingHome.yourRecentWriting)
                         ForEach(model.history) { row in
                             HStack(alignment: .firstTextBaseline) {
                                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                    Text(row.isRewrite ? "\(row.title) (rewrite)" : row.title)
+                                    Text(row.isRewrite ? Strings.WritingHome.rewrite(row.title) : row.title)
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(Color.sbPrimary)
                                     Text("\(row.date.formatted(date: .abbreviated, time: .shortened)) · \(row.detail)")
