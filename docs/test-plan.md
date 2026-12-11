@@ -92,3 +92,17 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 These need a real device or UI tests and are checked by hand for now: the
 SwiftUI layouts, real microphone recording, real Apple speech recognition, and
 the iPhone Duo's unfolded layout. The CI build compiles all of them.
+
+## Improve and repeat (British voice and shadowing)
+
+| Requirement | Tests |
+| --- | --- |
+| A better wording after a practice turn, from Apple Intelligence when available | `ShadowingViewModelTests.onDeviceModelWordingIsPreferred`, `ShadowingScriptTests.modelWordingComesFirstAndKeepsItsCorrections` |
+| A built-in fallback that works on every iPhone, including when the model fails | `ShadowingViewModelTests.builtInRulesGiveABetterVersionWithoutAppleIntelligence`, `aFailingModelFallsBackToTheBuiltInRules`, `BritishPhrasebookTests`, `ShadowingScriptTests.builtInScriptFixesPhrasesAndAddsAQuestionBack` |
+| Corrections quote the learner's own words | `BritishPhrasebookTests.findsPhrasesAndQuotesTheLearnersWords`, `matchesWholeWordsOnly` |
+| Play the better version in an en-GB voice, at natural or slow speed | `ShadowingViewModelTests.listensInTheBritishVoiceAtEitherSpeed` |
+| Explain when no British voice is installed | `ShadowingViewModelTests.missingBritishVoiceIsExplained` |
+| Record a retry and compare it side by side (audio, wording, measurements) | `ShadowingViewModelTests.retryIsComparedSideBySide`, `playsBothAttempts`, `missedWordsAreListedAndRecordAgainResets`, `WordingMatchTests` |
+| Save corrected expressions to My English, never twice | `ShadowingViewModelTests.savesCorrectionsToMyEnglishOnce`, `ExpressionLibraryTests.savingTheSameBetterWordingTwiceKeepsOne`, `StorageTests.myEnglishExpressionsPersistAndDelete` |
+| Repeating after the voice is guided repetition, never mastery | `ExpressionLibraryTests.repeatingAfterTheVoiceIsGuidedRepetitionNotMastery`, `ShadowingViewModelTests.retryRecordsGuidedRepetitionOfSavedPhrases` |
+| My English shows saved expressions first and reads them aloud | `MyEnglishLibraryViewModelTests` |

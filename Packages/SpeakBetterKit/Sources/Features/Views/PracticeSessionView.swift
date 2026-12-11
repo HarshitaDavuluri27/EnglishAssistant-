@@ -10,6 +10,8 @@ import UIKit
 struct PracticeSessionView: View {
     @State private var model: PracticeSessionViewModel
     @Environment(\.openURL) private var openURL
+    @Environment(\.viewModelFactory) private var factory
+    @State private var shadowing: ShadowingViewModel?
 
     init(viewModel: PracticeSessionViewModel) {
         _model = State(initialValue: viewModel)
@@ -27,7 +29,8 @@ struct PracticeSessionView: View {
                         SessionReportView(
                             viewModel: report,
                             onPlay: { Task { await model.playRecording() } },
-                            onTryAgain: { model.reset() }
+                            onTryAgain: { model.reset() },
+                            onImprove: improveAction
                         )
                     } else {
                         recorderCard
@@ -48,6 +51,12 @@ struct PracticeSessionView: View {
                     Button("Cancel") { Task { await model.cancel() } }
                 }
             }
+        }
+        .navigationDestination(isPresented: Binding(
+            get: { shadowing != nil },
+            set: { if !$0 { shadowing = nil } }
+        )) {
+            if let shadowing { ShadowingView(viewModel: shadowing) }
         }
         .task { await model.onAppear() }
         .onDisappear { Task { await model.onDisappear() } }
@@ -142,6 +151,16 @@ struct PracticeSessionView: View {
             }
         }
         .sbCard()
+    }
+
+    private var improveAction: (() -> Void)? {
+        guard model.canImproveAndRepeat else { return nil }
+        return { openShadowing() }
+    }
+
+    private func openShadowing() {
+        guard let report = model.shadowingReport else { return }
+        shadowing = factory?.makeShadowing(original: report, scenario: model.scenario)
     }
 
     private func openSettings() {

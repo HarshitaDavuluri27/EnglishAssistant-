@@ -166,7 +166,7 @@ public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepo
         try items(kind: Kind.writing, limit: limit)
     }
 
-    private func upsert<Value: Encodable>(_ value: Value, id: UUID, kind: String, date: Date) throws {
+    func upsert<Value: Encodable>(_ value: Value, id: UUID, kind: String, date: Date) throws {
         let payload = try encoder.encode(value)
         var descriptor = FetchDescriptor<StoredItemRecord>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
@@ -179,7 +179,7 @@ public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepo
         try modelContext.save()
     }
 
-    private func items<Value: Decodable>(kind: String, limit: Int) throws -> [Value] {
+    func items<Value: Decodable>(kind: String, limit: Int) throws -> [Value] {
         var descriptor = FetchDescriptor<StoredItemRecord>(
             predicate: #Predicate { $0.kind == kind },
             sortBy: [SortDescriptor(\.date, order: .reverse)])

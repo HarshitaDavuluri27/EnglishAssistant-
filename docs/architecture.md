@@ -27,7 +27,8 @@ Features talks to the outside world only through the protocols in
 | `PracticeSessionView` | `PracticeSessionViewModel` | Push-to-talk turn; exposes `statusText`, `showsRetry`, `speechBanner`, `report`… |
 | `SessionReportView` | `SessionReportViewModel` | Formatted rows and warnings; "Not measured" when unknown |
 | `LearnView` | `LearnViewModel` | Areas and the British Council link |
-| `MyEnglishView` | `MyEnglishViewModel` | Expression cards with mastery stage |
+| `MyEnglishView` | `MyEnglishLibraryViewModel` | Saved expressions first, then examples (`MyEnglishViewModel`); listen and delete |
+| `ShadowingView` | `ShadowingViewModel` | Improve and repeat: better wording, en-GB voice, retry through a child `PracticeSessionViewModel`, side-by-side comparison |
 | `ProgressTabView` | `ProgressViewModel` | Rows ready to display; delete |
 
 Conventions:
