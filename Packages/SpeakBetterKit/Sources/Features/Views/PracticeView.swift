@@ -5,6 +5,7 @@ import DesignSystem
 
 struct PracticeView: View {
     let viewModel: PracticeViewModel
+    let generator: ScenarioGeneratorViewModel
     // Cards flow into more columns on wider screens.
     private let columns = [GridItem(.adaptive(minimum: 280), spacing: Spacing.m, alignment: .top)]
 
@@ -12,6 +13,7 @@ struct PracticeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 WritingEntryLink()
+                ScenarioGeneratorCard(viewModel: generator)
                 ForEach(viewModel.sections) { section in
                     let category = section.category
                     VStack(alignment: .leading, spacing: Spacing.s) {
@@ -38,6 +40,65 @@ struct PracticeView: View {
         }
         .sbScreenBackground()
         .navigationTitle(AppTab.practice.title)
+        .task { await generator.load() }
+    }
+}
+
+/// Makes a fresh scenario on demand and offers to start it.
+struct ScenarioGeneratorCard: View {
+    @Bindable var viewModel: ScenarioGeneratorViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            SectionHeader(viewModel.title, subtitle: viewModel.subtitle)
+            Picker("Kind of situation", selection: $viewModel.selectedCategory) {
+                ForEach(viewModel.choices) { Text($0.title).tag($0.category) }
+            }
+            .pickerStyle(.menu)
+            Text(viewModel.levelText).font(.footnote).foregroundStyle(Color.sbSecondaryText)
+
+            if let scenario = viewModel.scenario {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let setting = scenario.setting {
+                        Label(setting, systemImage: "mappin.and.ellipse")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.sbSecondaryText)
+                    }
+                    Text("\u{201C}\(scenario.prompt)\u{201D}")
+                        .font(.title3)
+                        .foregroundStyle(Color.sbPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let note = scenario.culturalNote {
+                        Label(note, systemImage: "cup.and.saucer")
+                            .font(.footnote)
+                            .foregroundStyle(Color.sbSecondaryText)
+                    }
+                    if let source = viewModel.sourceText {
+                        Text(source).font(.caption).foregroundStyle(Color.sbSecondaryText)
+                    }
+                    NavigationLink(value: scenario) {
+                        Label("Start speaking", systemImage: "mic.fill")
+                    }
+                    .buttonStyle(.sbPrimary)
+                }
+            }
+            if let error = viewModel.errorMessage {
+                Text(error).font(.footnote).foregroundStyle(Color.sbSecondaryText)
+            }
+            Button {
+                Task { await viewModel.generate() }
+            } label: {
+                if viewModel.isGenerating {
+                    ProgressView()
+                } else {
+                    Label(viewModel.buttonTitle, systemImage: "sparkles")
+                }
+            }
+            .buttonStyle(.bordered)
+            .disabled(viewModel.isGenerating)
+            Text(viewModel.engineNote).font(.caption).foregroundStyle(Color.sbSecondaryText)
+        }
+        .sbCard()
     }
 }
 
@@ -64,7 +125,8 @@ struct ScenarioCard: View {
 }
 
 #Preview {
-    NavigationStack { PracticeView(viewModel: PracticeViewModel()).scenarioDestination() }
-        .environment(\.viewModelFactory, ViewModelFactory(dependencies: .preview()))
+    let factory = ViewModelFactory(dependencies: .preview())
+    NavigationStack { PracticeView(viewModel: PracticeViewModel(), generator: factory.makeScenarioGenerator()).scenarioDestination() }
+        .environment(\.viewModelFactory, factory)
 }
 #endif

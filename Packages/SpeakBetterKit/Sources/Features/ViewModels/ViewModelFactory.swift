@@ -17,8 +17,19 @@ public struct ViewModelFactory {
             sessions: dependencies.sessions,
             now: dependencies.now,
             calendar: dependencies.calendar,
-            storageWarning: dependencies.storageWarning
+            storageWarning: dependencies.storageWarning,
+            results: dependencies.stores.results
         )
+    }
+
+    public func makeLevels() -> LevelsViewModel {
+        LevelsViewModel(profiles: dependencies.profiles, results: dependencies.stores.results,
+                        now: dependencies.now, calendar: dependencies.calendar)
+    }
+
+    public func makeScenarioGenerator() -> ScenarioGeneratorViewModel {
+        ScenarioGeneratorViewModel(profiles: dependencies.profiles, generators: dependencies.coaching.scenarios,
+                                   status: dependencies.coaching.status, randomSeed: dependencies.randomSeed)
     }
 
     public func makePractice() -> PracticeViewModel { PracticeViewModel() }

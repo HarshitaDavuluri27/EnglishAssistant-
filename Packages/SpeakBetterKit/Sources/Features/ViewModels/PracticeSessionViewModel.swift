@@ -24,6 +24,8 @@ public final class PracticeSessionViewModel {
 
     public let scenario: Scenario
     public private(set) var locale: Locale
+    /// Coaching on the answer, shown under the report.
+    public let coaching: SessionCoachingViewModel
 
     private let dependencies: AppDependencies
     private let analyzer: SessionAnalyzer
@@ -47,6 +49,9 @@ public final class PracticeSessionViewModel {
         self.dependencies = dependencies
         self.locale = locale
         self.analyzer = analyzer
+        self.coaching = SessionCoachingViewModel(
+            profiles: dependencies.profiles, sessions: dependencies.sessions, results: dependencies.stores.results,
+            coaching: dependencies.coaching, now: dependencies.now)
     }
 
     // MARK: Presentation
@@ -204,6 +209,7 @@ public final class PracticeSessionViewModel {
 
     /// Back to the start after a report or failure.
     public func reset() {
+        coaching.reset()
         send(.reset)
         inputLevel = 0
         elapsed = 0
@@ -270,14 +276,19 @@ public final class PracticeSessionViewModel {
         let report = analyzer.report(scenarioID: scenario.id, startedAt: startedAt, audio: capturedAudio, outcome: finalOutcome)
         send(.analysed(report))
 
+        var session = PracticeSession(report: report)
+        session.scenario = scenario
         do {
-            try await dependencies.sessions.save(PracticeSession(report: report))
+            try await dependencies.sessions.save(session)
             if attempt == thisAttempt { unsavedAudio = nil }
         } catch {
             // Keep the file for replay; it is deleted when the learner moves on.
             guard attempt == thisAttempt else { return }
             saveError = "This attempt couldn't be saved: \(error.localizedDescription)"
+            return
         }
+        guard attempt == thisAttempt else { return }
+        await coaching.coach(report, scenario: scenario)
     }
 
     private func startMonitoring() {

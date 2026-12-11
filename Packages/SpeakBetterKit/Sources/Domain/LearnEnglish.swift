@@ -82,7 +82,7 @@ public enum LessonCatalogue {
                        speakingQuestion: speak, writingQuestion: write, minutes: minutes, source: LessonSources.learnEnglish)
     }
 
-    private static func authentic(_ id: String, _ title: String, url: String, source: String, skill: LessonSkill, focus: String,
+    private static func authenticLesson(_ id: String, _ title: String, url: String, source: String, skill: LessonSkill, focus: String,
                                   speak: String, write: String, minutes: Int = 30) -> ExternalLesson {
         ExternalLesson(id: "authentic." + id, title: title, level: .c2, skill: skill, url: URL(string: url)!, focus: focus,
                        focusKeywords: [], speakingQuestion: speak, writingQuestion: write, minutes: minutes, source: source)
@@ -93,27 +93,27 @@ public enum LessonCatalogue {
     /// Real British material for C1 to C2: native speed, humour, idiom and argument.
     /// Each is a programme or series page; pick any recent episode or article.
     static let authentic: [ExternalLesson] = [
-        authentic("just-a-minute", "Just a Minute (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b006s5dp", source: LessonSources.bbc,
+        authenticLesson("just-a-minute", "Just a Minute (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b006s5dp", source: LessonSources.bbc,
                   skill: .listening, focus: "fast, witty British speech and wordplay",
                   speak: "Talk for one minute on the topic \"queues\" without hesitating or repeating yourself, and try one light joke.",
                   write: "Write down two jokes or bits of wordplay you heard and explain why they're funny."),
-        authentic("in-our-time", "In Our Time (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b006qykl", source: LessonSources.bbc,
+        authenticLesson("in-our-time", "In Our Time (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b006qykl", source: LessonSources.bbc,
                   skill: .listening, focus: "academic discussion and precise vocabulary",
                   speak: "Summarise the episode's main argument in a minute, then say which expert you found most convincing and why.",
                   write: "Write a 150-word summary of the episode, using at least three words you learnt from it."),
-        authentic("desert-island-discs", "Desert Island Discs (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b006qnmr", source: LessonSources.bbc,
+        authenticLesson("desert-island-discs", "Desert Island Discs (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b006qnmr", source: LessonSources.bbc,
                   skill: .listening, focus: "personal storytelling and interviewing",
                   speak: "Pick one song that matters to you and tell the story behind it, as the guests do.",
                   write: "Write the three questions you would ask this guest next, and why."),
-        authentic("infinite-monkey-cage", "The Infinite Monkey Cage (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b00snr0w", source: LessonSources.bbc,
+        authenticLesson("infinite-monkey-cage", "The Infinite Monkey Cage (BBC Radio 4)", url: "https://www.bbc.co.uk/programmes/b00snr0w", source: LessonSources.bbc,
                   skill: .listening, focus: "banter, irony and explaining ideas simply",
                   speak: "Explain one idea from the episode to a friend in the pub, keeping it light.",
                   write: "Write a short paragraph on the idea from the episode that surprised you most."),
-        authentic("guardian-long-read", "The Long Read (The Guardian)", url: "https://www.theguardian.com/news/series/the-long-read", source: LessonSources.guardian,
+        authenticLesson("guardian-long-read", "The Long Read (The Guardian)", url: "https://www.theguardian.com/news/series/the-long-read", source: LessonSources.guardian,
                   skill: .reading, focus: "complex argument, nuance and stance",
                   speak: "Give a two-minute reaction to the article: what's the writer's argument, and where do you disagree?",
                   write: "Write a 200-word response to the article that agrees in part and challenges one point, with hedging."),
-        authentic("today-in-focus", "Today in Focus (The Guardian podcast)", url: "https://www.theguardian.com/news/series/todayinfocus", source: LessonSources.guardian,
+        authenticLesson("today-in-focus", "Today in Focus (The Guardian podcast)", url: "https://www.theguardian.com/news/series/todayinfocus", source: LessonSources.guardian,
                   skill: .listening, focus: "news analysis at natural speed",
                   speak: "Explain the story from today's episode to someone who hasn't heard about it, with your own view.",
                   write: "Write a short briefing note on the story: the facts, the disagreement, and what happens next."),
