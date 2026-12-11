@@ -14,7 +14,7 @@ extension SwiftDataLearningRepository: ExpressionRepository {
     }
 
     public func saveExpression(_ expression: SavedExpression) async throws {
-        try upsert(expression, id: expression.id, kind: Self.expressionKind, date: expression.uses.map(\.date).max() ?? Date())
+        try upsert(expression, id: expression.id, kind: Self.expressionKind, date: expression.uses.map(\.date).max() ?? now())
     }
 
     public func deleteExpression(id: UUID) async throws {

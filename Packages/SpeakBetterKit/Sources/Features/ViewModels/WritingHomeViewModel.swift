@@ -108,7 +108,8 @@ public final class WritingHomeViewModel {
             sections.append(Section(id: "level", title: Strings.WritingHome.atYourLevel, subtitle: working.title, rows: atLevel.map(row)))
         }
         if let next = stretch.first?.level {
-            sections.append(Section(id: "stretch", title: Strings.WritingHome.stretchYourself, subtitle: Strings.WritingHome.aStepTowardsYourGoal(next.title), rows: stretch.map(row)))
+            sections.append(Section(id: "stretch", title: Strings.WritingHome.stretchYourself,
+                                    subtitle: Strings.WritingHome.aStepTowardsYourGoal(next.title), rows: stretch.map(row)))
         }
         return sections
     }

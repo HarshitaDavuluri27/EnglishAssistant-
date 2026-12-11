@@ -76,48 +76,64 @@ public final class SessionCoachingViewModel {
         state = .working
         let profile = (try? await profiles.loadProfile()) ?? .default
         let level = scenario.level ?? profile.level(for: .speaking)
-        let coaching = self.coaching
-        let text = transcript.text
-
+        let attempt = CoachingAttempt(report: report, scenario: scenario, text: transcript.text,
+                                      level: level, profile: profile, run: thisRun)
         switch style {
-        case .conversation:
-            let feedback: ConversationFeedback
-            do {
-                feedback = try await coaching.conversation.run { try await $0.feedback(on: text, scenario: scenario, level: level) }
-            } catch {
-                feedback = RuleBasedConversationCoach.evaluate(transcript: text, level: level)
-            }
-            guard run == thisRun else { return }
-            conversationFeedback = feedback
-            state = .conversation(ConversationPresentation(feedback))
-            var session = PracticeSession(report: report)
-            session.scenario = scenario
-            session.conversationFeedback = feedback
-            await save(session: session, result: PracticeResult(
-                date: now(), skill: .speaking, level: profile.level(for: .speaking), kind: .conversation,
-                rubric: feedback.rubric, source: feedback.source, title: scenario.title))
-        case .languageCheck:
-            var context = scenario.answerContext
-            context.level = level
-            let answerContext = context
-            let feedback: AnswerFeedback
-            do {
-                feedback = try await coaching.answers.run { try await $0.check(answer: text, context: answerContext) }
-            } catch {
-                state = .unavailable(Strings.Coaching.yourAnswerCouldntBeChecked)
-                return
-            }
-            guard run == thisRun else { return }
-            state = .answer(AnswerPresentation(feedback, focus: context.focus))
-            var session = PracticeSession(report: report)
-            session.scenario = scenario
-            let kind: PracticeKind = if case .lessonFollowUp = scenario.origin { .lessonFollowUp } else { .conversation }
-            await save(session: session, result: PracticeResult(
-                date: now(), skill: .speaking, level: profile.level(for: .speaking), kind: kind,
-                rubric: feedback.rubric, source: feedback.source, title: scenario.title))
-        case .none:
-            break
+        case .conversation: await coachConversation(attempt)
+        case .languageCheck: await checkLanguage(attempt)
+        case .none: break
         }
+    }
+
+    /// One finished recording being coached.
+    private struct CoachingAttempt {
+        let report: SessionReport
+        let scenario: Scenario
+        let text: String
+        let level: CEFRLevel
+        let profile: LearningProfile
+        let run: UUID
+    }
+
+    private func coachConversation(_ attempt: CoachingAttempt) async {
+        let feedback: ConversationFeedback
+        do {
+            feedback = try await coaching.conversation.run {
+                try await $0.feedback(on: attempt.text, scenario: attempt.scenario, level: attempt.level)
+            }
+        } catch {
+            feedback = RuleBasedConversationCoach.evaluate(transcript: attempt.text, level: attempt.level)
+        }
+        guard run == attempt.run else { return }
+        conversationFeedback = feedback
+        state = .conversation(ConversationPresentation(feedback))
+        var session = PracticeSession(report: attempt.report)
+        session.scenario = attempt.scenario
+        session.conversationFeedback = feedback
+        await save(session: session, result: PracticeResult(
+            date: now(), skill: .speaking, level: attempt.profile.level(for: .speaking), kind: .conversation,
+            rubric: feedback.rubric, source: feedback.source, title: attempt.scenario.title))
+    }
+
+    private func checkLanguage(_ attempt: CoachingAttempt) async {
+        var context = attempt.scenario.answerContext
+        context.level = attempt.level
+        let answerContext = context
+        let feedback: AnswerFeedback
+        do {
+            feedback = try await coaching.answers.run { try await $0.check(answer: attempt.text, context: answerContext) }
+        } catch {
+            state = .unavailable(Strings.Coaching.yourAnswerCouldntBeChecked)
+            return
+        }
+        guard run == attempt.run else { return }
+        state = .answer(AnswerPresentation(feedback, focus: context.focus))
+        var session = PracticeSession(report: attempt.report)
+        session.scenario = attempt.scenario
+        let kind: PracticeKind = if case .lessonFollowUp = attempt.scenario.origin { .lessonFollowUp } else { .conversation }
+        await save(session: session, result: PracticeResult(
+            date: now(), skill: .speaking, level: attempt.profile.level(for: .speaking), kind: kind,
+            rubric: feedback.rubric, source: feedback.source, title: attempt.scenario.title))
     }
 
     private func save(session: PracticeSession, result: PracticeResult) async {
@@ -156,7 +172,7 @@ public struct ConversationPresentation: Equatable, Sendable {
         ratingIsPositive = feedback.rubric >= .effective
         switch feedback.questionsAsked.count {
         case 0: questionsText = Strings.Coaching.noQuestionsBackToThem
-        case 1: questionsText = Strings.Coaching.n1QuestionBack(feedback.questionsAsked[0])
+        case 1: questionsText = Strings.Coaching.n1QuestionBack(feedback.questionsAsked.first ?? "")
         default: questionsText = Strings.Coaching.questionsBack(feedback.questionsAsked.count)
         }
         detailText = feedback.detailCount == 1 ? Strings.Coaching.n1SpecificDetail : Strings.Coaching.specificDetails(feedback.detailCount)

@@ -41,7 +41,7 @@ public final class TodayViewModel {
         self.now = context.now
         self.calendar = context.calendar
         self.storageWarning = storage.warning
-        self.recommendedScenario = scenarios.first ?? ScenarioCatalogue.all[0]
+        self.recommendedScenario = scenarios.first ?? ScenarioCatalogue.starter
         applyPlan()
     }
 

@@ -51,7 +51,7 @@ private let fixedNow = Date(timeIntervalSince1970: 1_797_000_000) // 11 Dec 2026
 
 private func calendar() -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "Europe/London")!
+    calendar.timeZone = TimeZone(identifier: "Europe/London") ?? .gmt
     return calendar
 }
 
@@ -66,7 +66,7 @@ private func dependencies(profile: LearningProfile = .default, store: InMemoryPr
         speech: FakeSpeechRecognizer(result: .success("Hello")),
         repository: InMemoryLearningRepository(profile: profile),
         stores: ProgressStores(store), coaching: coaching,
-        context: AppContext(now: { fixedNow }, calendar: calendar()))
+        context: AppContext(now: { fixedNow }, calendar: calendar(), randomSeed: { 1 }))
 }
 
 private func withModel(answers: any AnswerChecker = ModelAnswerChecker(), followUps: any FollowUpQuestionProvider = ModelFollowUps(),
@@ -79,8 +79,8 @@ private func withModel(answers: any AnswerChecker = ModelAnswerChecker(), follow
     return coaching
 }
 
-private let presentPerfect = LessonCatalogue.all.first { $0.title == "Present perfect" }!
-private let listeningB1 = LessonCatalogue.all.first { $0.skill == .listening && $0.level == .b1 }!
+private let presentPerfect = fixture(LessonCatalogue.all.first { $0.title == "Present perfect" }, "Present perfect lesson")
+private let listeningB1 = fixture(LessonCatalogue.all.first { $0.skill == .listening && $0.level == .b1 }, "B1 listening lesson")
 
 // MARK: - Lesson list
 

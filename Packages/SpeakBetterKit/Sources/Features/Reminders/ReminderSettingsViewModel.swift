@@ -18,6 +18,8 @@ public final class ReminderSettingsViewModel {
     public private(set) var nextReminder: PlannedReminder?
     public private(set) var errorMessage: String?
 
+    /// Where to send the learner to turn notifications on.
+    public let notificationSettingsURL: URL?
     private let profiles: any ProfileRepository
     private let scheduler: any ReminderScheduler
     private let permissionStatus: any ReminderPermissionStatusProvider
@@ -30,8 +32,10 @@ public final class ReminderSettingsViewModel {
         scheduler: any ReminderScheduler,
         permissionStatus: any ReminderPermissionStatusProvider,
         refresher: ReminderRefresher,
+        settingsLinks: any SettingsLinks,
         context: AppContext
     ) {
+        self.notificationSettingsURL = settingsLinks.notificationSettings
         self.profiles = profiles
         self.scheduler = scheduler
         self.permissionStatus = permissionStatus

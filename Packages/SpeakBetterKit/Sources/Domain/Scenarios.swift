@@ -133,10 +133,13 @@ public enum CoachingStyle: Equatable, Sendable {
 
 /// Offline prompts that work without any language model.
 public enum ScenarioCatalogue {
+    /// The first scenario, and the one to use whenever a lookup finds nothing.
+    public static let starter = Scenario(id: "smalltalk.weekend", category: .smallTalk, title: "Your weekend",
+                                         prompt: "Morning! Did you get up to anything nice at the weekend?",
+                                         tip: "Answer in two or three sentences, then ask a follow-up question back.")
+
     public static let all: [Scenario] = [
-        Scenario(id: "smalltalk.weekend", category: .smallTalk, title: "Your weekend",
-                 prompt: "Morning! Did you get up to anything nice at the weekend?",
-                 tip: "Answer in two or three sentences, then ask a follow-up question back."),
+        starter,
         Scenario(id: "smalltalk.weather", category: .smallTalk, title: "Rainy Monday",
                  prompt: "Honestly, this weather. Have you been caught in the rain today?",
                  tip: "Share a small detail and turn it into a question about them."),
@@ -232,6 +235,6 @@ public enum ScenarioCatalogue {
 
     /// The scenario Today recommends: the first one in a goal-related category not practised recently.
     public static func recommended(recentScenarioIDs: [String]) -> Scenario {
-        all.first { !recentScenarioIDs.contains($0.id) } ?? all[0]
+        all.first { !recentScenarioIDs.contains($0.id) } ?? starter
     }
 }

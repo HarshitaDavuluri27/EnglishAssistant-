@@ -6,8 +6,8 @@ import Domain
 /// My English entries in the same on-device store as everything else, as
 /// `StoredItemRecord`s of their own kind. Never synced.
 public actor SwiftDataMyEnglishRepository: MyEnglishRepository, ModelActor {
-    public nonisolated let modelContainer: ModelContainer
-    public nonisolated let modelExecutor: any ModelExecutor
+    nonisolated public let modelContainer: ModelContainer
+    nonisolated public let modelExecutor: any ModelExecutor
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
     static let kind = "myEnglish"

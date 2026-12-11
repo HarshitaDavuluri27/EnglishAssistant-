@@ -112,7 +112,8 @@ struct RuleBasedConversationCoachTests {
     }
 
     @Test func aCuriousAnswerIsRewarded() {
-        let text = "Yes, it was lovely, actually. We drove down to Brighton on Saturday because the forecast was good, and we had fish and chips on the pier with my sister. Have you been there?"
+        let text = "Yes, it was lovely, actually. We drove down to Brighton on Saturday because the forecast was good, "
+            + "and we had fish and chips on the pier with my sister. Have you been there?"
         let feedback = RuleBasedConversationCoach.evaluate(transcript: text, level: .b1)
         #expect(feedback.moments.isEmpty)
         #expect(feedback.rubric == .strong)

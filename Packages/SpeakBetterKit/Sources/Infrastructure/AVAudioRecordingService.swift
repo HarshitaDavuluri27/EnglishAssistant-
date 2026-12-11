@@ -5,19 +5,19 @@ import Domain
 /// Records mono AAC audio with AVAudioRecorder. Runs off the main actor.
 public actor AVAudioRecordingService: AudioRecordingService {
     private let store: AudioFileStore
+    private let session: any AudioSessionControlling
     private var recorder: AVAudioRecorder?
     private var fileName: String?
 
-    public init(store: AudioFileStore) {
+    public init(store: AudioFileStore, session: any AudioSessionControlling) {
         self.store = store
+        self.session = session
     }
 
     public func prepare() async throws {
         discardCurrent()
-        let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP])
-            try session.setActive(true)
+            try session.activateForRecording()
         } catch {
             throw RecordingFailure.microphoneUnavailable
         }
@@ -91,7 +91,7 @@ public actor AVAudioRecordingService: AudioRecordingService {
     }
 
     private func deactivateSession() {
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        session.deactivate()
     }
 }
 #endif

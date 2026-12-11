@@ -10,6 +10,7 @@ import Domain
 @MainActor
 public final class AVSpeechSynthesisService: SpeechSynthesisService {
     private let synthesizer = AVSpeechSynthesizer()
+    private let session: any AudioSessionControlling
     private let delegate: SynthesizerDelegate
     private var listener: Task<Void, Never>?
     /// Utterances handed to the synthesizer whose finish or cancel hasn't arrived yet.
@@ -18,7 +19,8 @@ public final class AVSpeechSynthesisService: SpeechSynthesisService {
     /// The caller waiting for the current utterance to end.
     private var waiting: (utterance: ObjectIdentifier, continuation: CheckedContinuation<Void, Never>)?
 
-    public init() {
+    public init(session: any AudioSessionControlling) {
+        self.session = session
         let (ended, sink) = AsyncStream.makeStream(of: ObjectIdentifier.self)
         delegate = SynthesizerDelegate(ended: sink)
         synthesizer.delegate = delegate
@@ -35,9 +37,7 @@ public final class AVSpeechSynthesisService: SpeechSynthesisService {
 
     public func speak(_ text: String, locale: Locale, rate: SpeakingRate) async {
         stopSpeaking()
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio)
-        try? session.setActive(true)
+        try? session.activateForSpokenAudio()
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = Self.bestVoice(for: locale)
         utterance.rate = rate == .slow ? AVSpeechUtteranceDefaultSpeechRate * 0.8 : AVSpeechUtteranceDefaultSpeechRate

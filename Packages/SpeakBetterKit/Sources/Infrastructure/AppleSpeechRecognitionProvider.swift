@@ -44,7 +44,7 @@ public actor AppleSpeechRecognitionProvider: SpeechSetupService, SpeechTranscrip
         for engine in engines {
             let state = await engine.availability(for: locale)
             if state.canTranscribe { return state }
-            if best == nil || state.actionability > best!.state.actionability {
+            if best.map({ state.actionability > $0.state.actionability }) ?? true {
                 best = (engine, state)
             }
         }

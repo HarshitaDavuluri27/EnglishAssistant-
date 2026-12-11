@@ -1,0 +1,105 @@
+# SwiftLint rules for SpeakBetter. The Xcode build runs them on every target through
+# the SwiftLint build tool plugin (see Packages/SpeakBetterKit/Package.swift and
+# project.yml), so violations show up in Xcode and fail CI.
+#
+# Run by hand from the repo root: swiftlint --strict
+
+included:
+  - App
+  - Packages/SpeakBetterKit/Sources
+  - Packages/SpeakBetterKit/Tests
+excluded:
+  - Packages/SpeakBetterKit/.build
+  - Packages/SpeakBetterKit/Sources/Features/Strings.swift   # generated from Localizable.strings
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - fatal_error_message
+  - first_where
+  - last_where
+  - contains_over_first_not_nil
+  - empty_count
+  - empty_string
+  - sorted_first_last
+  - toggle_bool
+  - redundant_nil_coalescing
+  - modifier_order
+  - private_swiftui_state
+
+disabled_rules:
+  - trailing_comma                    # the code base uses trailing commas in multi-line lists
+  - implicit_optional_initialization  # `@State var x: T? = nil` and `@Entry` read more clearly with the explicit nil
+
+
+# Size limits: keep files, types and functions small enough to read in one go.
+file_length:
+  warning: 400
+  error: 500
+  ignore_comment_only_lines: true
+type_body_length:
+  warning: 250
+  error: 350
+function_body_length:
+  warning: 50
+  error: 80
+function_parameter_count:
+  warning: 6
+  error: 8
+  ignores_default_parameters: false
+cyclomatic_complexity:
+  warning: 12
+  error: 20
+  ignores_case_statements: true   # exhaustive switch tables (state machine, level descriptors) read best as one switch
+line_length:
+  warning: 180
+  error: 250
+  ignores_urls: true
+  ignores_comments: true
+large_tuple:
+  warning: 3
+  error: 4
+inclusive_language:
+  override_allowed_terms: [mastery, mastered]   # language learning: "mastery" of a phrase
+nesting:
+  type_level: 2
+
+force_cast: error
+force_try: error
+force_unwrapping: error
+implicitly_unwrapped_optional: error
+
+identifier_name:
+  min_length: 1
+  excluded: [id, x, y, i]
+type_name:
+  max_length: 60
+
+# Project rules: Apple's shared singletons only inside Infrastructure adapters,
+# each behind a Domain protocol; view models stay free of UI frameworks.
+custom_rules:
+  apple_singletons_outside_infrastructure:
+    name: "Apple service used directly"
+    regex: '\b(FileManager\.default|UserDefaults\.standard|NotificationCenter\.default|UNUserNotificationCenter\.current\(\)|AVAudioSession\.sharedInstance\(\)|UIApplication\.shared|Bundle\.main|ProcessInfo\.processInfo)\b'
+    match_kinds: [identifier]
+    excluded: '/Sources/Infrastructure/'
+    message: "Wrap this Apple service in an Infrastructure adapter behind a Domain protocol, and inject it."
+    severity: error
+  clock_outside_infrastructure:
+    name: "Clock read directly"
+    regex: '\bDate\.now\b|\bDate\(\)'
+    excluded: '/Sources/Infrastructure/|/Tests/'
+    message: "Read the time from the injected AppContext.now so code stays testable."
+    severity: error
+  ui_import_in_view_model:
+    name: "UI framework imported in a view model"
+    regex: '^\s*import\s+(SwiftUI|UIKit)\b'
+    included: '/ViewModels/|ViewModel\.swift$'
+    message: "View models hold business logic only; keep SwiftUI and UIKit in the views."
+    severity: error
+  can_import_in_features:
+    name: "Platform check in feature code"
+    regex: '#if\s+canImport\((UIKit|AppKit)\)'
+    included: '/Sources/(Domain|Features)/'
+    message: "Keep platform conditionals inside Infrastructure adapters."
+    severity: error

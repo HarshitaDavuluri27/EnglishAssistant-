@@ -13,6 +13,8 @@ public struct AppDependencies: Sendable {
     /// The on-device model when available, with the built-in rules behind it.
     public var coaching: CoachingProviders
     public var reminders: any ReminderScheduler
+    /// Where the Settings app's pages for SpeakBetter are.
+    public var settingsLinks: any SettingsLinks
     public var context: AppContext
 
     public init(
@@ -21,13 +23,15 @@ public struct AppDependencies: Sendable {
         storage: LearnerStorage,
         coaching: CoachingProviders = .builtIn,
         reminders: any ReminderScheduler = NoReminderScheduler(),
-        context: AppContext = .live
+        settingsLinks: any SettingsLinks = NoSettingsLinks(),
+        context: AppContext
     ) {
         self.audio = audio
         self.speech = speech
         self.storage = storage
         self.coaching = coaching
         self.reminders = reminders
+        self.settingsLinks = settingsLinks
         self.context = context
     }
 
@@ -39,7 +43,7 @@ public struct AppDependencies: Sendable {
         repository: some ProfileRepository & PracticeSessionRepository,
         stores: ProgressStores = .inMemory(),
         coaching: CoachingProviders = .builtIn,
-        context: AppContext = .live
+        context: AppContext
     ) {
         self.init(
             audio: AudioServices(microphonePermission: recorder, recorder: recorder, events: recorder, playback: playback),
@@ -51,7 +55,7 @@ public struct AppDependencies: Sendable {
     }
 
     /// The microphone, recorder and speaker, for screens that record and play back.
-    public var recording: RecordingServices { RecordingServices(audio: audio, speech: speech) }
+    public var recording: RecordingServices { RecordingServices(audio: audio, speech: speech, settingsLinks: settingsLinks) }
 }
 
 /// The microphone, recording, playback and read-aloud voice.
@@ -89,14 +93,17 @@ public struct SpeechServices: Sendable {
     }
 }
 
-/// What a recording screen needs from the device: audio in and out, and transcription.
+/// What a recording screen needs from the device: audio in and out, transcription,
+/// and the Settings page to send the learner to if the microphone is off.
 public struct RecordingServices: Sendable {
     public var audio: AudioServices
     public var speech: SpeechServices
+    public var settingsLinks: any SettingsLinks
 
-    public init(audio: AudioServices, speech: SpeechServices) {
+    public init(audio: AudioServices, speech: SpeechServices, settingsLinks: any SettingsLinks = NoSettingsLinks()) {
         self.audio = audio
         self.speech = speech
+        self.settingsLinks = settingsLinks
     }
 }
 
@@ -124,26 +131,6 @@ public struct LearnerStorage: Sendable {
         self.myEnglish = myEnglish
         self.warning = warning
     }
-}
-
-/// The clock, calendar and randomness. Fixed in tests so results are repeatable.
-public struct AppContext: Sendable {
-    public var now: @Sendable () -> Date
-    public var calendar: Calendar
-    /// A fresh random seed for each generated scenario or task.
-    public var randomSeed: @Sendable () -> UInt64
-
-    public init(
-        now: @escaping @Sendable () -> Date = { Date.now },
-        calendar: Calendar = .current,
-        randomSeed: @escaping @Sendable () -> UInt64 = { UInt64.random(in: 1...UInt64.max) }
-    ) {
-        self.now = now
-        self.calendar = calendar
-        self.randomSeed = randomSeed
-    }
-
-    public static var live: AppContext { AppContext() }
 }
 
 /// The coaching providers, each with the built-in rules as a fallback. Adding the
@@ -186,29 +173,6 @@ public struct CoachingProviders: Sendable {
         writing: Preferred(primary: nil, fallback: RuleBasedWritingCoach()),
         writingTasks: Preferred(primary: nil, fallback: CatalogueWritingTaskGenerator()),
         followUps: Preferred(primary: nil, fallback: CatalogueFollowUpProvider()))
-
-    /// The on-device model first, built-in rules behind it.
-    public static func preferring(
-        status: any LanguageModelStatusService,
-        scenarios: any ScenarioGenerator,
-        conversation: any ConversationCoach,
-        answers: any AnswerChecker,
-        writing: any WritingCoach,
-        writingTasks: any WritingTaskGenerator,
-        followUps: any FollowUpQuestionProvider,
-        challenges: (any ChallengeGenerator)? = nil
-    ) -> CoachingProviders {
-        let builtIn = CoachingProviders.builtIn
-        return CoachingProviders(
-            status: status,
-            scenarios: Preferred(primary: scenarios, fallback: builtIn.scenarios.fallback),
-            conversation: Preferred(primary: conversation, fallback: builtIn.conversation.fallback),
-            answers: Preferred(primary: answers, fallback: builtIn.answers.fallback),
-            writing: Preferred(primary: writing, fallback: builtIn.writing.fallback),
-            writingTasks: Preferred(primary: writingTasks, fallback: builtIn.writingTasks.fallback),
-            followUps: Preferred(primary: followUps, fallback: builtIn.followUps.fallback),
-            challenges: Preferred(primary: challenges, fallback: builtIn.challenges.fallback))
-    }
 }
 
 /// Where results, lesson progress, writing and My English expressions are kept.
@@ -236,12 +200,16 @@ public struct ProgressStores: Sendable {
 
 extension AppDependencies {
     /// Fully in-memory dependencies with canned results, for previews and demo mode.
-    public static func preview(transcriptText: String = Strings.AppDependencies.morningYesIWentTo) -> AppDependencies {
+    public static func preview(
+        transcriptText: String = Strings.AppDependencies.morningYesIWentTo,
+        context: AppContext = .preview
+    ) -> AppDependencies {
         AppDependencies(
             recorder: FakeAudioRecorder(),
             playback: FakePlayback(),
             speech: FakeSpeechRecognizer(result: .success(transcriptText)),
-            repository: InMemoryLearningRepository()
+            repository: InMemoryLearningRepository(),
+            context: context
         )
     }
 }

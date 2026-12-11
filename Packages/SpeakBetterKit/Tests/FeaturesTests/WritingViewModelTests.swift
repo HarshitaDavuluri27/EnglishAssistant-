@@ -28,12 +28,13 @@ private struct ScriptedTaskGenerator: WritingTaskGenerator {
     }
 }
 
-private let task = WritingTaskCatalogue.task(id: "w.b1.weekend")!
+private let task = fixture(WritingTaskCatalogue.task(id: "w.b1.weekend"), "w.b1.weekend")
 
 private let firstAttempt = """
 Hi Sam,
 Last weekend I goed to Brighton with my sister. We discussed about where to eat and in the end we had fish and chips on the beach. \
-It was very nice and the weather was good. The sea was quite cold, but my sister still went for a quick swim while I watched from the sand. Then we walked along the pier and played some games. After that we took the train home \
+It was very nice and the weather was good. The sea was quite cold, but my sister still went for a quick swim \
+while I watched from the sand. Then we walked along the pier and played some games. After that we took the train home \
 because we were tired. How are you? What did you do at the weekend? Write soon.
 Best wishes,
 Krish

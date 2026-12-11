@@ -188,7 +188,10 @@ struct ProfileRequirementTests {
 struct ScenarioRequirementTests {
     @Test func practiceCoversThePlansCategories() {
         // The plan's categories, plus British life (cultural situations) and C1 to C2 challenges.
-        #expect(ScenarioCategory.allCases.map(\.title) == ["Small talk", "British life", "Social life", "Networking", "Workplace", "Leadership", "C1 to C2 challenges", "Free speech", "Delivery"])
+        #expect(ScenarioCategory.allCases.map(\.title) == [
+            "Small talk", "British life", "Social life", "Networking", "Workplace", "Leadership",
+            "C1 to C2 challenges", "Free speech", "Delivery",
+        ])
     }
 
     @Test func everyScenarioIsComplete() {

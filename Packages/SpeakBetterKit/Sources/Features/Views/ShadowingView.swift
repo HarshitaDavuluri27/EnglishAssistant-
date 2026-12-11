@@ -300,9 +300,9 @@ struct AttemptComparisonView: View {
 
 /// A sample first attempt for previews.
 enum PreviewReports {
-    static let scenario = ScenarioCatalogue.all[0]
+    static let scenario = ScenarioCatalogue.starter
     static let weekend = SessionReport(
-        scenarioID: scenario.id, startedAt: Date.now,
+        scenarioID: scenario.id, startedAt: AppContext.previewDate,
         audio: RecordedAudio(fileName: "preview.m4a", duration: 14),
         transcript: Transcript(text: Strings.Shadowing.yesIWentToSeaside,
                                localeIdentifier: AppConstants.britishEnglishIdentifier, engine: .fake),

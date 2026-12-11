@@ -193,8 +193,8 @@ public struct RuleBasedAnswerChecker: AnswerChecker {
         case (false, false): .needsPractice
         }
         var comment = words >= minimum ? "Good length." : "Try to say a little more: aim for at least \(minimum) words."
-        if usedFocus == false {
-            comment += " Try using the lesson's language, for example \u{201C}\(question.focusKeywords[0])\u{201D}."
+        if usedFocus == false, let example = question.focusKeywords.first {
+            comment += " Try using the lesson's language, for example \u{201C}\(example)\u{201D}."
         } else if usedFocus == true {
             comment += " You used the lesson's language."
         }

@@ -49,9 +49,9 @@ public struct RootView: View {
         .tint(Color.sbAccent)
         .environment(\.viewModelFactory, factory)
         // Today reloads afterwards so it never saves an out-of-date profile over the new settings.
-        .sheet(isPresented: $showsReminders, onDismiss: { Task { await today.load() } }) {
+        .sheet(isPresented: $showsReminders, onDismiss: { Task { await today.load() } }, content: {
             NavigationStack { ReminderSettingsView(viewModel: reminders) }
-        }
+        })
         // Re-plan reminders on launch and whenever the app comes back: the day may have changed.
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await reminders.appBecameActive() } }

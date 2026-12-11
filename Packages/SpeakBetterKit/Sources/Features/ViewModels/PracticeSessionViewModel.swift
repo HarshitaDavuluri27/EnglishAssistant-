@@ -28,6 +28,8 @@ public final class PracticeSessionViewModel {
     public let coaching: SessionCoachingViewModel
 
     private let audio: AudioServices
+    /// Where to send the learner to turn the microphone on.
+    public let settingsURL: URL?
     private let speech: SpeechServices
     private let storage: LearnerStorage
     private let context: AppContext
@@ -53,6 +55,7 @@ public final class PracticeSessionViewModel {
     ) {
         self.scenario = scenario
         self.audio = recording.audio
+        self.settingsURL = recording.settingsLinks.appSettings
         self.speech = recording.speech
         self.storage = storage
         self.context = context
@@ -267,35 +270,7 @@ public final class PracticeSessionViewModel {
             return
         }
 
-        let outcome: TranscriptOutcome
-        do {
-            outcome = .transcript(try await speech.transcription.transcribe(audio, locale: locale))
-        } catch {
-            outcome = .unavailable(error as? TranscriptionIssue ?? .failed(error.localizedDescription))
-        }
-        guard attempt == thisAttempt else { return }
-        switch outcome {
-        case .transcript(let transcript): send(.transcribed(transcript))
-        case .unavailable(let issue): send(.transcriptionUnavailable(issue))
-        }
-
-        guard case .analysing(let capturedAudio, let finalOutcome) = phase else { return }
-        let report = analyzer.report(scenarioID: scenario.id, startedAt: startedAt, audio: capturedAudio, outcome: finalOutcome)
-        send(.analysed(report))
-
-        var session = PracticeSession(report: report)
-        session.scenario = scenario
-        do {
-            try await storage.sessions.save(session)
-            if attempt == thisAttempt { unsavedAudio = nil }
-        } catch {
-            // Keep the file for replay; it is deleted when the learner moves on.
-            guard attempt == thisAttempt else { return }
-            saveError = Strings.PracticeSession.thisAttemptCouldntBeSaved(error.localizedDescription)
-            return
-        }
-        guard attempt == thisAttempt else { return }
-        await coaching.coach(report, scenario: scenario)
+        await transcribeAndSave(audio, startedAt: startedAt, attempt: thisAttempt)
     }
 
     private func startMonitoring() {
@@ -357,4 +332,42 @@ public struct SpeechBanner: Equatable, Sendable {
     public var message: String
     public var actionTitle: String?
     public var action: Action?
+}
+
+// MARK: - After recording
+
+extension PracticeSessionViewModel {
+    /// Transcribes the take, builds the report, saves it and asks for coaching.
+    /// Each step checks the attempt is still current, so a cancelled take never lands.
+    private func transcribeAndSave(_ audio: RecordedAudio, startedAt: Date, attempt thisAttempt: UUID) async {
+        let outcome: TranscriptOutcome
+        do {
+            outcome = .transcript(try await speech.transcription.transcribe(audio, locale: locale))
+        } catch {
+            outcome = .unavailable(error as? TranscriptionIssue ?? .failed(error.localizedDescription))
+        }
+        guard attempt == thisAttempt else { return }
+        switch outcome {
+        case .transcript(let transcript): send(.transcribed(transcript))
+        case .unavailable(let issue): send(.transcriptionUnavailable(issue))
+        }
+
+        guard case .analysing(let capturedAudio, let finalOutcome) = phase else { return }
+        let report = analyzer.report(scenarioID: scenario.id, startedAt: startedAt, audio: capturedAudio, outcome: finalOutcome)
+        send(.analysed(report))
+
+        var session = PracticeSession(report: report)
+        session.scenario = scenario
+        do {
+            try await storage.sessions.save(session)
+            if attempt == thisAttempt { unsavedAudio = nil }
+        } catch {
+            // Keep the file for replay; it is deleted when the learner moves on.
+            guard attempt == thisAttempt else { return }
+            saveError = Strings.PracticeSession.thisAttemptCouldntBeSaved(error.localizedDescription)
+            return
+        }
+        guard attempt == thisAttempt else { return }
+        await coaching.coach(report, scenario: scenario)
+    }
 }

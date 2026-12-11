@@ -40,9 +40,9 @@ struct TodayView: View {
                 await viewModel.load()
                 await levels.load()
             }
-        }) {
+        }, content: {
             NavigationStack { LevelsView(viewModel: levels).scenarioDestination() }
-        }
+        })
     }
 
     private var recommendedCard: some View {

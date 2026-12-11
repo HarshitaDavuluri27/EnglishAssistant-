@@ -143,7 +143,7 @@ public struct ChallengeRequest: Equatable, Sendable {
     public var resolvedKind: ChallengeKind {
         if let kind { return kind }
         var random = SeededGenerator(seed: seed)
-        return ChallengeKind.allCases.randomElement(using: &random)!
+        return ChallengeKind.allCases.randomElement(using: &random) ?? .nuance
     }
 
     /// At least the kind's own level, and never below C1.
@@ -176,7 +176,9 @@ public struct OfflineChallengeGenerator: ChallengeGenerator {
     public func challenge(for request: ChallengeRequest) async throws -> Scenario {
         let kind = request.resolvedKind
         var random = SeededGenerator(seed: request.seed &+ 7)
-        let situation = ChallengeIngredients.situations(for: kind).randomElement(using: &random)!
+        guard let situation = ChallengeIngredients.situations(for: kind).randomElement(using: &random) else {
+            throw CatalogueError.empty("challenge situations")
+        }
         return .challenge(request, title: situation.title, task: situation.task, tip: kind.tip,
                           keywords: kind.defaultKeywords, source: .builtInRules)
     }

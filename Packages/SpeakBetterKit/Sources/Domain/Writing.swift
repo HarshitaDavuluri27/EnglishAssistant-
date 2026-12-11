@@ -221,16 +221,29 @@ public struct RuleBasedWritingCoach: WritingCoach {
         Self.evaluate(text: text, task: task, level: level)
     }
 
+    /// How well the length fits the task, with the comment that goes with it.
+    static func lengthScore(wordCount: Int, task: WritingTask) -> (score: RubricLevel, strength: String?, step: String?) {
+        if wordCount < task.minimumWords / 2 {
+            return (.needsPractice, nil, "Write more: the task asks for \(task.lengthText).")
+        }
+        if wordCount < task.minimumWords {
+            return (.developing, nil, "Add a little more detail to reach \(task.minimumWords) words.")
+        }
+        if wordCount > Int(Double(task.maximumWords) * 1.3) {
+            return (.developing, nil, "Try to be more concise: aim for \(task.lengthText).")
+        }
+        return (.effective, "Good length for the task.", nil)
+    }
+
     public static func evaluate(text: String, task: WritingTask, level: CEFRLevel) -> WritingFeedback {
         let stats = TextStatistics(text: text)
         var strengths: [String] = []
         var steps: [String] = []
 
-        let taskScore: RubricLevel
-        if stats.wordCount < task.minimumWords / 2 { taskScore = .needsPractice; steps.append("Write more: the task asks for \(task.lengthText).") }
-        else if stats.wordCount < task.minimumWords { taskScore = .developing; steps.append("Add a little more detail to reach \(task.minimumWords) words.") }
-        else if stats.wordCount > Int(Double(task.maximumWords) * 1.3) { taskScore = .developing; steps.append("Try to be more concise: aim for \(task.lengthText).") }
-        else { taskScore = .effective; strengths.append("Good length for the task.") }
+        let length = lengthScore(wordCount: stats.wordCount, task: task)
+        let taskScore = length.score
+        if let strength = length.strength { strengths.append(strength) }
+        if let step = length.step { steps.append(step) }
 
         let organisation: RubricLevel
         let neededParagraphs = task.minimumWords >= 150 ? 3 : 1
@@ -294,10 +307,11 @@ public struct WritingDraft: Equatable, Sendable {
         var scores: [WritingCriterion: RubricLevel] = [
             .task: level(task), .organisation: level(organisation), .grammar: level(grammar), .vocabulary: level(vocabulary),
         ]
-        if stats.wordCount < writingTask.minimumWords / 2 { scores[.task] = .needsPractice }
-        else if stats.wordCount < writingTask.minimumWords { scores[.task] = min(scores[.task]!, .developing) }
+        if stats.wordCount < writingTask.minimumWords / 2 {
+            scores[.task] = .needsPractice
+        } else if stats.wordCount < writingTask.minimumWords { scores[.task] = min(scores[.task, default: .developing], .developing) }
         let corrections = FeedbackValidation.corrections(self.corrections, in: text, limit: 12)
-        if corrections.count(where: { $0.kind == .grammar }) >= 5 { scores[.grammar] = min(scores[.grammar]!, .developing) }
+        if corrections.count(where: { $0.kind == .grammar }) >= 5 { scores[.grammar] = min(scores[.grammar, default: .developing], .developing) }
         let clean: ([String]) -> [String] = { $0.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
         let paragraph = modelParagraph.trimmingCharacters(in: .whitespacesAndNewlines)
         return WritingFeedback(scores: scores, corrections: corrections,
@@ -321,7 +335,10 @@ public struct CatalogueWritingTaskGenerator: WritingTaskGenerator {
     public func task(level: CEFRLevel, seed: UInt64) async throws -> WritingTask {
         var random = SeededGenerator(seed: seed)
         let atLevel = WritingTaskCatalogue.all.filter { $0.level == max(level, .b1) }
-        return (atLevel.isEmpty ? WritingTaskCatalogue.all : atLevel).randomElement(using: &random)!
+        guard let task = (atLevel.isEmpty ? WritingTaskCatalogue.all : atLevel).randomElement(using: &random) else {
+            throw CatalogueError.empty("writing tasks")
+        }
+        return task
     }
 }
 

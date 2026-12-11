@@ -69,16 +69,18 @@ public enum PersistenceController {
 /// LearningRepository backed by SwiftData. Deleting a session also deletes its audio file.
 public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepository, PracticeResultRepository,
     LessonProgressRepository, WritingRepository, ModelActor {
-    public nonisolated let modelContainer: ModelContainer
-    public nonisolated let modelExecutor: any ModelExecutor
+    nonisolated public let modelContainer: ModelContainer
+    nonisolated public let modelExecutor: any ModelExecutor
     private let audioFiles: AudioFileStore?
+    let now: @Sendable () -> Date
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    public init(container: ModelContainer, audioFiles: AudioFileStore?) {
+    public init(container: ModelContainer, audioFiles: AudioFileStore?, now: @escaping @Sendable () -> Date) {
         self.modelContainer = container
         self.modelExecutor = DefaultSerialModelExecutor(modelContext: ModelContext(container))
         self.audioFiles = audioFiles
+        self.now = now
     }
 
     public func loadProfile() async throws -> LearningProfile {
@@ -93,10 +95,10 @@ public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepo
         let existing = try modelContext.fetch(FetchDescriptor<LearningProfileRecord>())
         if let record = existing.first {
             record.payload = payload
-            record.updatedAt = Date.now
+            record.updatedAt = now()
             existing.dropFirst().forEach { modelContext.delete($0) }
         } else {
-            modelContext.insert(LearningProfileRecord(updatedAt: Date.now, payload: payload))
+            modelContext.insert(LearningProfileRecord(updatedAt: now(), payload: payload))
         }
         try modelContext.save()
     }

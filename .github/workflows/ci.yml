@@ -19,7 +19,8 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Unit tests (Swift package)
+      # Also runs SwiftLint on every package target through the build tool plugin.
+      - name: Unit tests and lint (Swift package)
         working-directory: Packages/SpeakBetterKit
         run: swift test
 
@@ -30,5 +31,15 @@ jobs:
             -project SpeakBetter.xcodeproj \
             -scheme SpeakBetter \
             -destination 'generic/platform=iOS Simulator' \
+            -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO \
             | tail -n 200
+
+      # The whole repo, app shell included, with warnings treated as errors. Uses the
+      # SwiftLint binary the package plugin already downloaded, so the version matches.
+      - name: SwiftLint (strict)
+        run: |
+          SWIFTLINT=$(find Packages/SpeakBetterKit/.build/artifacts -type f -name swiftlint -perm -u+x | head -n 1)
+          if [ -z "$SWIFTLINT" ]; then brew install swiftlint; SWIFTLINT=swiftlint; fi
+          "$SWIFTLINT" version
+          "$SWIFTLINT" lint --strict

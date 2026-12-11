@@ -30,15 +30,15 @@ extension CEFRLevel {
     /// The level above, or nil at C2.
     public var next: CEFRLevel? {
         let all = Self.allCases
-        let index = all.firstIndex(of: self)!
+        let index = ordinal
         return index + 1 < all.count ? all[index + 1] : nil
     }
 
     /// The level below, or nil at A1.
     public var previous: CEFRLevel? {
         let all = Self.allCases
-        let index = all.firstIndex(of: self)!
-        return index > 0 ? all[index - 1] : nil
+        let index = ordinal
+        return index > 0 && index - 1 < all.count ? all[index - 1] : nil
     }
 
     public var name: String {
@@ -57,7 +57,7 @@ extension CEFRLevel {
 
     /// Number of levels from this one to another (negative when the other is lower).
     public func steps(to other: CEFRLevel) -> Int {
-        Self.allCases.firstIndex(of: other)! - Self.allCases.firstIndex(of: self)!
+        other.ordinal - ordinal
     }
 }
 
@@ -321,8 +321,8 @@ public enum FocusSkillChooser {
             if la != lb { return la < lb }
             let sa = averageScore(a), sb = averageScore(b)
             if sa != sb { return sa < sb }
-            return LanguageSkill.allCases.firstIndex(of: a)! < LanguageSkill.allCases.firstIndex(of: b)!
-        }!
+            return a.ordinal < b.ordinal
+        } ?? .speaking
     }
 }
 

@@ -35,7 +35,7 @@ struct ReminderSettingsView: View {
                     Label(message, systemImage: viewModel.showsOpenSettings ? "bell.slash" : "bell.badge")
                         .foregroundStyle(Color.sbPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    if viewModel.showsOpenSettings, let url = notificationSettingsURL {
+                    if viewModel.showsOpenSettings, let url = viewModel.notificationSettingsURL {
                         Button(Strings.Reminders.openSettings) { openURL(url) }
                     }
                 }
@@ -80,7 +80,6 @@ struct ReminderSettingsView: View {
         Binding(get: { viewModel.reminderTime }, set: { date in Task { await viewModel.setTime(date) } })
     }
 
-    private var notificationSettingsURL: URL? { SystemSettingsLinks.notifications }
 }
 
 /// A bell in the navigation bar that opens reminder settings.

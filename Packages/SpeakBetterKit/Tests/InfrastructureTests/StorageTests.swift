@@ -75,7 +75,7 @@ struct FileManagerStorageTests {
         let file = dir.appending(path: "x.m4a")
         try Data([1, 2, 3]).write(to: file)
         try storage.removeItem(at: file)
-        #expect(!FileManager.default.fileExists(atPath: file.path()))
+        #expect((try? Data(contentsOf: file)) == nil)
         try storage.removeItem(at: dir)
     }
 }
@@ -84,7 +84,8 @@ struct FileManagerStorageTests {
 @Suite("Plan: local SwiftData storage")
 struct SwiftDataRepositoryTests {
     func makeRepository(store: AudioFileStore? = nil) throws -> SwiftDataLearningRepository {
-        SwiftDataLearningRepository(container: try PersistenceController.makeContainer(inMemory: true), audioFiles: store)
+        SwiftDataLearningRepository(container: try PersistenceController.makeContainer(inMemory: true), audioFiles: store,
+                                    now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
 
     func session(_ offset: TimeInterval, file: String = "\(UUID()).m4a") -> PracticeSession {

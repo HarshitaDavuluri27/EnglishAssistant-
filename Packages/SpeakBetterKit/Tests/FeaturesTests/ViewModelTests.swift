@@ -17,7 +17,7 @@ private func session(daysAgo: Double, scenario: String = "smalltalk.weekend", wp
 @Suite("MVVM: Today view model")
 struct TodayViewModelTests {
     func make(_ repository: some ProfileRepository & PracticeSessionRepository) -> TodayViewModel {
-        TodayViewModel(storage: testStorage(repository), context: AppContext())
+        TodayViewModel(storage: testStorage(repository), context: .preview)
     }
 
     @Test func showsTheStandardPlanBeforeLoading() {
@@ -138,7 +138,8 @@ struct SessionReportViewModelTests {
         let report = SessionReport(scenarioID: "s", startedAt: Date(), audio: audio,
                                    transcript: Transcript(text: "Hello there", localeIdentifier: "en-GB", engine: .fake),
                                    transcriptionIssue: nil,
-                                   metrics: SpeechMetrics(duration: 65, wordCount: 140, wordsPerMinute: 129, transcribedFillerCount: 3, longPauseCount: 2, flags: [.fillersMayBeUndercounted]))
+                                   metrics: SpeechMetrics(duration: 65, wordCount: 140, wordsPerMinute: 129, transcribedFillerCount: 3,
+                                                          longPauseCount: 2, flags: [.fillersMayBeUndercounted]))
         let vm = SessionReportViewModel(report: report)
         #expect(vm.transcriptText == "Hello there")
         #expect(vm.transcriptionMessage == nil)

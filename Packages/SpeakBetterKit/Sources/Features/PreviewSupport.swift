@@ -63,7 +63,7 @@ public actor FakeAudioRecorder: MicrophonePermissionService, AudioRecordingServi
         discarded.append(audio)
     }
 
-    public nonisolated func events() -> AsyncStream<AudioSessionEvent> {
+    nonisolated public func events() -> AsyncStream<AudioSessionEvent> {
         let (stream, continuation) = AsyncStream<AudioSessionEvent>.makeStream()
         Task { await self.register(continuation) }
         return stream
@@ -260,4 +260,16 @@ public actor InMemoryMyEnglishRepository: MyEnglishRepository {
     public func deleteEntry(id: UUID) async throws {
         stored.removeAll { $0.id == id }
     }
+}
+
+extension AppContext {
+    /// A fixed clock, calendar and seed so previews always look the same.
+    public static let preview = AppContext(
+        now: { previewDate },
+        calendar: Calendar(identifier: .gregorian),
+        randomSeed: { 1 }
+    )
+
+    /// 11 December 2026, 09:00 UTC.
+    public static let previewDate = Date(timeIntervalSince1970: 1_796_979_600)
 }

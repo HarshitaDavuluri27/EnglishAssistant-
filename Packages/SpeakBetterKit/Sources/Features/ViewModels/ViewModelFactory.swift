@@ -59,6 +59,7 @@ public struct ViewModelFactory {
             // The notification adapter can report permission; fakes that can't fall back to asking.
             permissionStatus: (dependencies.reminders as? any ReminderPermissionStatusProvider) ?? UnknownReminderPermission(),
             refresher: reminderRefresher,
+            settingsLinks: dependencies.settingsLinks,
             context: context
         )
     }

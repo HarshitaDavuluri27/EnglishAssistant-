@@ -125,7 +125,7 @@ public final class LevelsViewModel {
         let target = speaking.next ?? speaking
         return ScenarioCatalogue.all.first { $0.category == .challenge && ($0.level ?? .c1) >= target }
             ?? ScenarioCatalogue.all.first { $0.category == .challenge }
-            ?? ScenarioCatalogue.all[0]
+            ?? ScenarioCatalogue.starter
     }
 
     private func save() async {
@@ -170,9 +170,13 @@ public final class LevelsViewModel {
                             progressText: progressText, suggestionText: suggestionText, suggestedLevel: suggested)
         }
 
-        // The roadmap follows the skill furthest from the target: that's what sets the pace.
         let focus = FocusSkillChooser.focusSkill(profile: profile, results: history)
         focusSkillText = Strings.Levels.extraTimeTodayGoesTo(focus.title.lowercased())
+        rebuildRoadmap(progressBySkill: progressBySkill)
+    }
+
+    /// The roadmap follows the skill furthest from the target: that's what sets the pace.
+    private func rebuildRoadmap(progressBySkill: [LanguageSkill: SkillProgress]) {
         let lowest = LanguageSkill.allCases.map { profile.level(for: $0) }.min() ?? .b1
         let lowestSkill = LanguageSkill.allCases.first { profile.level(for: $0) == lowest } ?? .speaking
         let roadmap = LevelRoadmap(current: lowest, target: profile.targetLevel, dailyMinutes: profile.dailyMinutes,
@@ -184,10 +188,13 @@ public final class LevelsViewModel {
             roadmapSummary = Strings.Levels.youveReachedYourGoalKeep(profile.targetLevel.rawValue)
         }
         suggestedDailyMinutes = LevelRoadmap.suggestedDailyMinutes(for: lowest)
-        if profile.dailyMinutes < suggestedDailyMinutes, let last = roadmap.milestones.last {
-            let faster = LevelRoadmap(current: lowest, target: profile.targetLevel, dailyMinutes: suggestedDailyMinutes,
-                                      progressInCurrentLevel: progressBySkill[lowestSkill]?.fraction ?? 0).milestones.last!
-            dailyTargetText = Strings.Levels.suggestedForMinutesADay(lowest.rawValue, suggestedDailyMinutes, profile.targetLevel.rawValue, Self.duration(weeks: faster.weeksFromNow), Self.duration(weeks: last.weeksFromNow))
+        let fasterRoadmap = LevelRoadmap(current: lowest, target: profile.targetLevel, dailyMinutes: suggestedDailyMinutes,
+                                         progressInCurrentLevel: progressBySkill[lowestSkill]?.fraction ?? 0)
+        if profile.dailyMinutes < suggestedDailyMinutes, let last = roadmap.milestones.last,
+           let faster = fasterRoadmap.milestones.last {
+            dailyTargetText = Strings.Levels.suggestedForMinutesADay(
+                lowest.rawValue, suggestedDailyMinutes, profile.targetLevel.rawValue,
+                Self.duration(weeks: faster.weeksFromNow), Self.duration(weeks: last.weeksFromNow))
         } else {
             dailyTargetText = Strings.Levels.yourMinutesADayIs(profile.dailyMinutes, lowest.rawValue)
         }
@@ -200,6 +207,7 @@ public final class LevelsViewModel {
         if months < 24 { return Strings.Levels.aboutMonths(months) }
         let years = Double(months) / 12
         let rounded = (years * 2).rounded() / 2
-        return rounded == rounded.rounded() ? Strings.Levels.aboutYears(Int(rounded)) : Strings.Levels.aboutYears(rounded.formatted(.number.precision(.fractionLength(1)).locale(AppConstants.britishEnglish)))
+        if rounded == rounded.rounded() { return Strings.Levels.aboutYears(Int(rounded)) }
+        return Strings.Levels.aboutYears(rounded.formatted(.number.precision(.fractionLength(1)).locale(AppConstants.britishEnglish)))
     }
 }

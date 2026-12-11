@@ -42,3 +42,18 @@ func testStorage(_ repository: some ProfileRepository & PracticeSessionRepositor
 func fixedContext(now: Date, calendar: Calendar = .current, seed: UInt64 = 1) -> AppContext {
     AppContext(now: { now }, calendar: calendar, randomSeed: { seed })
 }
+
+extension AppDependencies {
+    /// The adapter-per-area shorthand on the fixed preview clock, for tests that don't care about time.
+    init(
+        recorder: some MicrophonePermissionService & AudioRecordingService & AudioSessionEventSource,
+        playback: any AudioPlaybackService,
+        speech: some SpeechSetupService & SpeechTranscriptionService,
+        repository: some ProfileRepository & PracticeSessionRepository,
+        stores: ProgressStores = .inMemory(),
+        coaching: CoachingProviders = .builtIn
+    ) {
+        self.init(recorder: recorder, playback: playback, speech: speech, repository: repository,
+                  stores: stores, coaching: coaching, context: .preview)
+    }
+}

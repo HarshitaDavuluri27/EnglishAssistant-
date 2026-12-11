@@ -6,7 +6,7 @@ private let day: TimeInterval = 86_400
 private let start = Date(timeIntervalSince1970: 1_800_000_000)
 private var utc: Calendar {
     var c = Calendar(identifier: .gregorian)
-    c.timeZone = TimeZone(identifier: "UTC")!
+    c.timeZone = .gmt
     return c
 }
 
@@ -64,7 +64,8 @@ struct ProfileLevelTests {
 
     @Test func profilesFromTheFirstVersionStillLoad() throws {
         // Saved by phase 1: no levels, target, reminders or level check.
-        let old = #"{"displayName":"","goals":["smallTalk"],"preferredRegister":"everyday","dailyMinutes":10,"weakAreas":[],"speechLocaleIdentifier":"en-GB","hasCompletedOnboarding":false}"#
+        let old = #"{"displayName":"","goals":["smallTalk"],"preferredRegister":"everyday","dailyMinutes":10,"weakAreas":[],"#
+            + #""speechLocaleIdentifier":"en-GB","hasCompletedOnboarding":false}"#
         let profile = try JSONDecoder().decode(LearningProfile.self, from: Data(old.utf8))
         #expect(profile.dailyMinutes == 10)
         #expect(profile.targetLevel == .c2)
@@ -143,9 +144,9 @@ struct RoadmapTests {
         #expect(roadmap.milestones.map(\.weeksFromNow) == [58, 115, 172])
     }
 
-    @Test func moreDailyTimeMeansSooner() {
-        let slow = LevelRoadmap(current: .b1, target: .c2, dailyMinutes: 15).milestones.last!.weeksFromNow
-        let fast = LevelRoadmap(current: .b1, target: .c2, dailyMinutes: 45).milestones.last!.weeksFromNow
+    @Test func moreDailyTimeMeansSooner() throws {
+        let slow = try #require(LevelRoadmap(current: .b1, target: .c2, dailyMinutes: 15).milestones.last).weeksFromNow
+        let fast = try #require(LevelRoadmap(current: .b1, target: .c2, dailyMinutes: 45).milestones.last).weeksFromNow
         #expect(fast < slow)
     }
 

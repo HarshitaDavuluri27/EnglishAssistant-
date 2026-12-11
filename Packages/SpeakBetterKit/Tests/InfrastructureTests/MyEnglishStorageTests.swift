@@ -30,7 +30,7 @@ struct SwiftDataMyEnglishRepositoryTests {
 
     @Test func doesNotMixWithOtherStoredItems() async throws {
         let container = try PersistenceController.makeContainer(inMemory: true)
-        let learning = SwiftDataLearningRepository(container: container, audioFiles: nil)
+        let learning = SwiftDataLearningRepository(container: container, audioFiles: nil, now: { Date(timeIntervalSince1970: 1_800_000_000) })
         let task = WritingTaskCatalogue.all[0]
         try await learning.saveSubmission(WritingSubmission(date: Date(), task: task, text: "Hello", feedback: nil))
         let repository = SwiftDataMyEnglishRepository(container: container)

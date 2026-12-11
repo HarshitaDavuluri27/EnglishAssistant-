@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Domain
 
-private let task = WritingTaskCatalogue.task(id: "w.b1.weekend")!
+private let task = fixture(WritingTaskCatalogue.task(id: "w.b1.weekend"), "w.b1.weekend")
 
 private func feedback(corrections: [Correction] = [], upgrades: [VocabularyUpgrade] = [],
                       scores: [WritingCriterion: RubricLevel] = [.task: .effective]) -> WritingFeedback {

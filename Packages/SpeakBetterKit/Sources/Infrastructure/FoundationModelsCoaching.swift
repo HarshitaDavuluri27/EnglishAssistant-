@@ -64,7 +64,8 @@ struct OnDeviceModel: Sendable {
     }
 
     static func levelLine(_ level: CEFRLevel) -> String {
-        "The learner's working level is \(level.rawValue) (\(level.name)). Pitch everything just above it. Stretch goals: \(LevelDescriptors.stretchGoals(for: level).joined(separator: ", "))."
+        let goals = LevelDescriptors.stretchGoals(for: level).joined(separator: ", ")
+        return "The learner's working level is \(level.rawValue) (\(level.name)). Pitch everything just above it. Stretch goals: \(goals)."
     }
 }
 

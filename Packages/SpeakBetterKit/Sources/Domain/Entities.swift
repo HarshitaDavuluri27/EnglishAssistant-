@@ -124,7 +124,7 @@ public enum CEFRLevel: String, Codable, CaseIterable, Comparable, Sendable {
     case a1 = "A1", a2 = "A2", b1 = "B1", b2 = "B2", c1 = "C1", c2 = "C2"
 
     public static func < (lhs: CEFRLevel, rhs: CEFRLevel) -> Bool {
-        allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
+        lhs.ordinal < rhs.ordinal
     }
 }
 

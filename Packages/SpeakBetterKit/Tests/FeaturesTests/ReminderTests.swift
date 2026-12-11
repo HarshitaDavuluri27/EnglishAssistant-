@@ -7,13 +7,13 @@ import Testing
 private enum Clock {
     static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        calendar.timeZone = TimeZone(identifier: "Europe/London") ?? .gmt
         calendar.locale = Locale(identifier: "en_GB")
         return calendar
     }()
 
     static func date(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
-        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute)) ?? .distantPast
     }
 
     static let now = date(10, 10)
@@ -32,6 +32,8 @@ private func session(at date: Date) -> PracticeSession {
 private struct Harness {
     let repository: InMemoryLearningRepository
     let notifications: any ReminderScheduler
+    /// The fake behind `notifications`, or an unused one when the test passed another scheduler.
+    let fake: FakeReminderNotifications
     let factory: ViewModelFactory
     let viewModel: ReminderSettingsViewModel
 
@@ -39,6 +41,7 @@ private struct Harness {
          notifications: any ReminderScheduler = FakeReminderNotifications()) {
         repository = InMemoryLearningRepository(profile: profile, sessions: sessions)
         self.notifications = notifications
+        self.fake = notifications as? FakeReminderNotifications ?? FakeReminderNotifications()
         let recorder = FakeAudioRecorder()
         let speech = FakeSpeechRecognizer(result: .success("Hi"))
         factory = ViewModelFactory(dependencies: AppDependencies(
@@ -46,12 +49,11 @@ private struct Harness {
             speech: SpeechServices(setup: speech, transcription: speech),
             storage: LearnerStorage(profiles: repository, sessions: repository),
             reminders: notifications,
-            context: AppContext(now: { Clock.now }, calendar: Clock.calendar)
+            context: AppContext(now: { Clock.now }, calendar: Clock.calendar, randomSeed: { 1 })
         ))
         viewModel = factory.makeReminderSettings()
     }
 
-    var fake: FakeReminderNotifications { notifications as! FakeReminderNotifications }
     func scheduled() async -> [PlannedReminder] { await fake.scheduled }
     func savedSettings() async throws -> ReminderSettings { try await repository.loadProfile().reminders }
 }

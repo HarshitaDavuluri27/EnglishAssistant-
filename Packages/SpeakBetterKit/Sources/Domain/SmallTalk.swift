@@ -37,9 +37,13 @@ public struct SmallTalkTopic: Equatable, Sendable {
 
 /// The building blocks. All wording is original to SpeakBetter.
 public enum SmallTalkIngredients {
+    /// The first setting, used if a filter ever leaves nothing to pick from.
+    public static let pub = SmallTalkSetting(
+        place: "the local pub on a Friday evening", person: "a friend of a friend at the bar", category: .britishLife,
+        culturalNote: "Offer to get the next round; it's how people include each other.")
+
     public static let settings: [SmallTalkSetting] = [
-        SmallTalkSetting(place: "the local pub on a Friday evening", person: "a friend of a friend at the bar", category: .britishLife,
-                         culturalNote: "Offer to get the next round; it's how people include each other."),
+        pub,
         SmallTalkSetting(place: "a supermarket queue", person: "the person behind you", category: .britishLife,
                          culturalNote: "Keep it light and brief. A gentle joke about the wait is normal."),
         SmallTalkSetting(place: "the office kitchen", person: "a colleague from another team", category: .britishLife,
@@ -61,11 +65,14 @@ public enum SmallTalkIngredients {
         SmallTalkSetting(place: "a dog park", person: "a dog owner", category: .smallTalk),
     ]
 
+    /// The first topic, used if a filter ever leaves nothing to pick from.
+    public static let weather = SmallTalkTopic(name: "the weather", openers: [
+        "Can't believe how grey it's been this week. Have you managed to get out at all?",
+        "Lovely to see a bit of sun for once! Got anything planned while it lasts?",
+    ], minimumLevel: .a1)
+
     public static let topics: [SmallTalkTopic] = [
-        SmallTalkTopic(name: "the weather", openers: [
-            "Can't believe how grey it's been this week. Have you managed to get out at all?",
-            "Lovely to see a bit of sun for once! Got anything planned while it lasts?",
-        ], minimumLevel: .a1),
+        weather,
         SmallTalkTopic(name: "the weekend", openers: [
             "Any plans for the weekend, or are you keeping it quiet?",
             "How was your weekend? Get up to much?",
@@ -145,8 +152,8 @@ public struct ScenarioRecipe: Equatable, Sendable {
         var random = SeededGenerator(seed: request.seed)
         let settings = SmallTalkIngredients.settings.filter { request.category == nil || $0.category == request.category }
         let topics = SmallTalkIngredients.topics.filter { $0.minimumLevel <= request.level }
-        setting = (settings.isEmpty ? SmallTalkIngredients.settings : settings).randomElement(using: &random)!
-        topic = topics.randomElement(using: &random) ?? SmallTalkIngredients.topics[0]
+        setting = (settings.isEmpty ? SmallTalkIngredients.settings : settings).randomElement(using: &random) ?? SmallTalkIngredients.pub
+        topic = topics.randomElement(using: &random) ?? SmallTalkIngredients.weather
         level = request.level
         seed = request.seed
     }

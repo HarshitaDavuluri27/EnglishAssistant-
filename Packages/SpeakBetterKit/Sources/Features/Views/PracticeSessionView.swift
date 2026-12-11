@@ -180,7 +180,7 @@ struct PracticeSessionView: View {
     }
 
     private func openSettings() {
-        if let url = SystemSettingsLinks.app {
+        if let url = model.settingsURL {
             openURL(url)
         }
     }
@@ -188,7 +188,7 @@ struct PracticeSessionView: View {
 
 #Preview {
     NavigationStack {
-        PracticeSessionView(viewModel: ViewModelFactory(dependencies: .preview()).makePracticeSession(for: ScenarioCatalogue.all[0]))
+        PracticeSessionView(viewModel: ViewModelFactory(dependencies: .preview()).makePracticeSession(for: ScenarioCatalogue.starter))
     }
 }
 #endif

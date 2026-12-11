@@ -1,10 +1,12 @@
 import Foundation
 
-/// Reads text from this module's Localizable.strings. `{0}`, `{1}`… in a value are
-/// replaced with the arguments in order, so a translation can move them around.
+/// Reads text by key. `{0}`, `{1}`… in a value are replaced with the arguments in
+/// order, so a translation can move them around.
 enum L10n {
+    static let source: any LocalizedTextSource = BundleTextSource(bundle: .module)
+
     static func text(_ key: String) -> String {
-        Bundle.module.localizedString(forKey: key, value: nil, table: nil)
+        source.text(forKey: key)
     }
 
     static func text(_ key: String, _ arguments: Any...) -> String {
