@@ -34,8 +34,24 @@ final class LearningProfileRecord {
     }
 }
 
+/// Results, lesson completions and writing, stored the same way: a kind, a date and JSON.
+@Model
+final class StoredItemRecord {
+    @Attribute(.unique) var id: UUID
+    var kind: String
+    var date: Date
+    var payload: Data
+
+    init(id: UUID, kind: String, date: Date, payload: Data) {
+        self.id = id
+        self.kind = kind
+        self.date = date
+        self.payload = payload
+    }
+}
+
 public enum PersistenceController {
-    static let schema = Schema([PracticeSessionRecord.self, LearningProfileRecord.self])
+    static let schema = Schema([PracticeSessionRecord.self, LearningProfileRecord.self, StoredItemRecord.self])
 
     /// The on-device store. Never synced: no CloudKit, no backend.
     public static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
@@ -51,7 +67,8 @@ public enum PersistenceController {
 }
 
 /// LearningRepository backed by SwiftData. Deleting a session also deletes its audio file.
-public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepository, ModelActor {
+public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepository, PracticeResultRepository,
+    LessonProgressRepository, WritingRepository, ModelActor {
     public nonisolated let modelContainer: ModelContainer
     public nonisolated let modelExecutor: any ModelExecutor
     private let audioFiles: AudioFileStore?
@@ -115,6 +132,59 @@ public actor SwiftDataLearningRepository: ProfileRepository, PracticeSessionRepo
         modelContext.delete(record)
         try modelContext.save()
         audioFiles?.delete(fileName: fileName)
+    }
+
+    // MARK: Results, lessons and writing
+
+    enum Kind {
+        static let result = "result"
+        static let lesson = "lesson"
+        static let writing = "writing"
+    }
+
+    public func saveResult(_ result: PracticeResult) async throws {
+        try upsert(result, id: result.id, kind: Kind.result, date: result.date)
+    }
+
+    public func results(limit: Int) async throws -> [PracticeResult] {
+        try items(kind: Kind.result, limit: limit)
+    }
+
+    public func completions() async throws -> [LessonCompletion] {
+        try items(kind: Kind.lesson, limit: 1_000)
+    }
+
+    public func saveCompletion(_ completion: LessonCompletion) async throws {
+        try upsert(completion, id: completion.id, kind: Kind.lesson, date: completion.date)
+    }
+
+    public func saveSubmission(_ submission: WritingSubmission) async throws {
+        try upsert(submission, id: submission.id, kind: Kind.writing, date: submission.date)
+    }
+
+    public func submissions(limit: Int) async throws -> [WritingSubmission] {
+        try items(kind: Kind.writing, limit: limit)
+    }
+
+    private func upsert<Value: Encodable>(_ value: Value, id: UUID, kind: String, date: Date) throws {
+        let payload = try encoder.encode(value)
+        var descriptor = FetchDescriptor<StoredItemRecord>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        if let record = try modelContext.fetch(descriptor).first {
+            record.payload = payload
+            record.date = date
+        } else {
+            modelContext.insert(StoredItemRecord(id: id, kind: kind, date: date, payload: payload))
+        }
+        try modelContext.save()
+    }
+
+    private func items<Value: Decodable>(kind: String, limit: Int) throws -> [Value] {
+        var descriptor = FetchDescriptor<StoredItemRecord>(
+            predicate: #Predicate { $0.kind == kind },
+            sortBy: [SortDescriptor(\.date, order: .reverse)])
+        descriptor.fetchLimit = limit
+        return try modelContext.fetch(descriptor).compactMap { try? decoder.decode(Value.self, from: $0.payload) }
     }
 
     private func record(id: UUID) throws -> PracticeSessionRecord? {

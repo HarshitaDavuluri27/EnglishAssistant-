@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PlanActivity: String, Codable, Sendable {
-    case conversation, grammar, listening, expressionRevision, correction, recall
+    case conversation, grammar, listening, expressionRevision, correction, recall, writing
 
     public var title: String {
         switch self {
@@ -11,6 +11,7 @@ public enum PlanActivity: String, Codable, Sendable {
         case .expressionRevision: "Expression revision"
         case .correction: "One correction"
         case .recall: "Recall exercise"
+        case .writing: "Writing"
         }
     }
 }
@@ -52,6 +53,25 @@ public enum DailyPlanBuilder {
             PlanItem(.listening, minutes: 5),
             PlanItem(.expressionRevision, minutes: 3),
         ]
+    }
+
+    /// Like `plan(availableMinutes:)`, but time beyond the standard 16 minutes goes to the
+    /// skill that needs it most instead of always to speaking.
+    public static func plan(availableMinutes: Int, focus: LanguageSkill) -> [PlanItem] {
+        var items = plan(availableMinutes: availableMinutes)
+        guard availableMinutes > standardMinutes else { return items }
+        let extra = availableMinutes - standardMinutes
+        switch focus {
+        case .speaking:
+            break
+        case .listening:
+            items[0].minutes -= extra
+            items[2].minutes += extra
+        case .writing:
+            items[0].minutes -= extra
+            items.insert(PlanItem(.writing, minutes: extra), at: 1)
+        }
+        return items
     }
 
     public static func totalMinutes(_ plan: [PlanItem]) -> Int {

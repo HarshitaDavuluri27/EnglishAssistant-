@@ -154,3 +154,71 @@ public actor InMemoryLearningRepository: ProfileRepository, PracticeSessionRepos
         sessions.removeAll { $0.id == id }
     }
 }
+
+public struct FixedLanguageModelStatus: LanguageModelStatusService {
+    public var value: LanguageModelAvailability
+    public init(_ value: LanguageModelAvailability) { self.value = value }
+    public func availability() async -> LanguageModelAvailability { value }
+}
+
+public actor InMemoryProgressStore: PracticeResultRepository, LessonProgressRepository, WritingRepository {
+    private var storedResults: [PracticeResult]
+    private var storedCompletions: [LessonCompletion]
+    private var storedSubmissions: [WritingSubmission]
+
+    public init(results: [PracticeResult] = [], completions: [LessonCompletion] = [], submissions: [WritingSubmission] = []) {
+        storedResults = results
+        storedCompletions = completions
+        storedSubmissions = submissions
+    }
+
+    public func saveResult(_ result: PracticeResult) async throws {
+        storedResults.removeAll { $0.id == result.id }
+        storedResults.append(result)
+    }
+
+    public func results(limit: Int) async throws -> [PracticeResult] {
+        Array(storedResults.sorted { $0.date > $1.date }.prefix(limit))
+    }
+
+    public func completions() async throws -> [LessonCompletion] {
+        storedCompletions.sorted { $0.date > $1.date }
+    }
+
+    public func saveCompletion(_ completion: LessonCompletion) async throws {
+        storedCompletions.removeAll { $0.id == completion.id }
+        storedCompletions.append(completion)
+    }
+
+    public func saveSubmission(_ submission: WritingSubmission) async throws {
+        storedSubmissions.removeAll { $0.id == submission.id }
+        storedSubmissions.append(submission)
+    }
+
+    public func submissions(limit: Int) async throws -> [WritingSubmission] {
+        Array(storedSubmissions.sorted { $0.date > $1.date }.prefix(limit))
+    }
+}
+
+/// Speaks nothing; remembers what it was asked to say.
+public actor SilentSpeechSynthesizer: SpeechSynthesisService {
+    public private(set) var spoken: [(text: String, rate: SpeakingRate)] = []
+    public var voiceAvailable: Bool
+
+    public init(voiceAvailable: Bool = true) { self.voiceAvailable = voiceAvailable }
+
+    public func speak(_ text: String, locale: Locale, rate: SpeakingRate) async { spoken.append((text, rate)) }
+    public func stop() async {}
+    public func hasVoice(for locale: Locale) async -> Bool { voiceAvailable }
+}
+
+/// Keeps reminders in memory instead of scheduling notifications.
+public actor NoReminderScheduler: ReminderScheduler {
+    public private(set) var scheduled: [PlannedReminder] = []
+    public var allowPermission: Bool
+
+    public init(allowPermission: Bool = true) { self.allowPermission = allowPermission }
+
+    public func requestPermission() async -> Bool { allowPermission }
+    public func replaceReminders(with reminders: [PlannedReminder]) async throws { scheduled = reminders }
+}

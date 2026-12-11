@@ -16,6 +16,14 @@ public struct LearningProfile: Codable, Equatable, Sendable {
     /// The locale used for speech, synthesis and suggestions. British English by default.
     public var speechLocaleIdentifier: String
     public var hasCompletedOnboarding: Bool
+    /// The learner's working level for each skill, chosen by them. Drives how hard
+    /// scenarios, lessons, writing tasks and feedback are. Not an assessment.
+    public var skillLevels: [LanguageSkill: CEFRLevel]
+    /// Where the learner wants to get to.
+    public var targetLevel: CEFRLevel
+    /// When the learner last did a level check.
+    public var lastLevelCheck: Date?
+    public var reminders: ReminderSettings
 
     public init(
         displayName: String = "",
@@ -25,7 +33,11 @@ public struct LearningProfile: Codable, Equatable, Sendable {
         levelEstimate: CEFRLevel? = nil,
         weakAreas: [SkillArea] = [],
         speechLocaleIdentifier: String = "en-GB",
-        hasCompletedOnboarding: Bool = false
+        hasCompletedOnboarding: Bool = false,
+        skillLevels: [LanguageSkill: CEFRLevel] = [:],
+        targetLevel: CEFRLevel = .c2,
+        lastLevelCheck: Date? = nil,
+        reminders: ReminderSettings = ReminderSettings()
     ) {
         self.displayName = displayName
         self.goals = goals
@@ -35,6 +47,64 @@ public struct LearningProfile: Codable, Equatable, Sendable {
         self.weakAreas = weakAreas
         self.speechLocaleIdentifier = speechLocaleIdentifier
         self.hasCompletedOnboarding = hasCompletedOnboarding
+        self.skillLevels = skillLevels
+        self.targetLevel = targetLevel
+        self.lastLevelCheck = lastLevelCheck
+        self.reminders = reminders
+    }
+
+    /// The working level for a skill: the learner's choice, else their overall
+    /// estimate, else B1 (the level SpeakBetter was designed to start from).
+    public func level(for skill: LanguageSkill) -> CEFRLevel {
+        skillLevels[skill] ?? levelEstimate ?? .b1
+    }
+
+    /// True once the learner has chosen a level for every skill.
+    public var hasChosenLevels: Bool {
+        LanguageSkill.allCases.allSatisfy { skillLevels[$0] != nil }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case displayName, goals, preferredRegister, dailyMinutes, levelEstimate, weakAreas
+        case speechLocaleIdentifier, hasCompletedOnboarding, skillLevels, targetLevel, lastLevelCheck, reminders
+    }
+
+    // Written by hand so profiles saved by older versions (without levels) still load.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = LearningProfile()
+        displayName = try c.decodeIfPresent(String.self, forKey: .displayName) ?? defaults.displayName
+        goals = try c.decodeIfPresent([LearningGoal].self, forKey: .goals) ?? defaults.goals
+        preferredRegister = try c.decodeIfPresent(Register.self, forKey: .preferredRegister) ?? defaults.preferredRegister
+        dailyMinutes = try c.decodeIfPresent(Int.self, forKey: .dailyMinutes) ?? defaults.dailyMinutes
+        levelEstimate = try c.decodeIfPresent(CEFRLevel.self, forKey: .levelEstimate)
+        weakAreas = try c.decodeIfPresent([SkillArea].self, forKey: .weakAreas) ?? defaults.weakAreas
+        speechLocaleIdentifier = try c.decodeIfPresent(String.self, forKey: .speechLocaleIdentifier) ?? defaults.speechLocaleIdentifier
+        hasCompletedOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? false
+        // Stored as skill name to level name so the JSON stays readable.
+        let levels = try c.decodeIfPresent([String: CEFRLevel].self, forKey: .skillLevels) ?? [:]
+        skillLevels = Dictionary(uniqueKeysWithValues: levels.compactMap { key, value in
+            LanguageSkill(rawValue: key).map { ($0, value) }
+        })
+        targetLevel = try c.decodeIfPresent(CEFRLevel.self, forKey: .targetLevel) ?? .c2
+        lastLevelCheck = try c.decodeIfPresent(Date.self, forKey: .lastLevelCheck)
+        reminders = try c.decodeIfPresent(ReminderSettings.self, forKey: .reminders) ?? ReminderSettings()
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(displayName, forKey: .displayName)
+        try c.encode(goals, forKey: .goals)
+        try c.encode(preferredRegister, forKey: .preferredRegister)
+        try c.encode(dailyMinutes, forKey: .dailyMinutes)
+        try c.encodeIfPresent(levelEstimate, forKey: .levelEstimate)
+        try c.encode(weakAreas, forKey: .weakAreas)
+        try c.encode(speechLocaleIdentifier, forKey: .speechLocaleIdentifier)
+        try c.encode(hasCompletedOnboarding, forKey: .hasCompletedOnboarding)
+        try c.encode(Dictionary(uniqueKeysWithValues: skillLevels.map { ($0.key.rawValue, $0.value) }), forKey: .skillLevels)
+        try c.encode(targetLevel, forKey: .targetLevel)
+        try c.encodeIfPresent(lastLevelCheck, forKey: .lastLevelCheck)
+        try c.encode(reminders, forKey: .reminders)
     }
 
     public var speechLocale: Locale { Locale(identifier: speechLocaleIdentifier) }
@@ -133,6 +203,10 @@ public struct PracticeSession: Codable, Equatable, Identifiable, Sendable {
     public var transcript: Transcript?
     public var transcriptionIssue: TranscriptionIssue?
     public var metrics: SpeechMetrics
+    /// The scenario as it was practised. Generated scenarios exist nowhere else.
+    public var scenario: Scenario?
+    /// Coaching on the conversation, added when it is ready.
+    public var conversationFeedback: ConversationFeedback?
 
     public init(
         id: UUID = UUID(),
@@ -141,7 +215,9 @@ public struct PracticeSession: Codable, Equatable, Identifiable, Sendable {
         audio: RecordedAudio,
         transcript: Transcript?,
         transcriptionIssue: TranscriptionIssue?,
-        metrics: SpeechMetrics
+        metrics: SpeechMetrics,
+        scenario: Scenario? = nil,
+        conversationFeedback: ConversationFeedback? = nil
     ) {
         self.id = id
         self.scenarioID = scenarioID
@@ -150,6 +226,8 @@ public struct PracticeSession: Codable, Equatable, Identifiable, Sendable {
         self.transcript = transcript
         self.transcriptionIssue = transcriptionIssue
         self.metrics = metrics
+        self.scenario = scenario
+        self.conversationFeedback = conversationFeedback
     }
 
     public init(report: SessionReport) {
