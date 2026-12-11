@@ -6,9 +6,21 @@ import Domain
 @MainActor
 public struct ViewModelFactory {
     public let dependencies: AppDependencies
+    private let reminderRefresher: ReminderRefresher
 
     public init(dependencies: AppDependencies) {
-        self.dependencies = dependencies
+        let refresher = ReminderRefresher(
+            profiles: dependencies.profiles,
+            sessions: dependencies.sessions,
+            scheduler: dependencies.reminders,
+            now: dependencies.now,
+            calendar: dependencies.calendar
+        )
+        // Every saved or deleted session re-plans reminders, whichever screen saved it.
+        var wired = dependencies
+        wired.sessions = RemindingSessionRepository(base: dependencies.sessions, refresher: refresher)
+        self.dependencies = wired
+        self.reminderRefresher = refresher
     }
 
     public func makeToday() -> TodayViewModel {
@@ -25,6 +37,18 @@ public struct ViewModelFactory {
     public func makeLearn() -> LearnViewModel { LearnViewModel() }
     public func makeMyEnglish() -> MyEnglishViewModel { MyEnglishViewModel() }
     public func makeProgress() -> ProgressViewModel { ProgressViewModel(sessions: dependencies.sessions) }
+
+    public func makeReminderSettings() -> ReminderSettingsViewModel {
+        ReminderSettingsViewModel(
+            profiles: dependencies.profiles,
+            scheduler: dependencies.reminders,
+            // The notification adapter can report permission; fakes that can't fall back to asking.
+            permissionStatus: (dependencies.reminders as? any ReminderPermissionStatusProvider) ?? UnknownReminderPermission(),
+            refresher: reminderRefresher,
+            now: dependencies.now,
+            calendar: dependencies.calendar
+        )
+    }
 
     public func makePracticeSession(for scenario: Scenario) -> PracticeSessionViewModel {
         PracticeSessionViewModel(scenario: scenario, dependencies: dependencies)

@@ -67,6 +67,17 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 | Unsaved recordings don't pile up | `PracticeSessionViewModelTests.tooShortRecordingIsDeleted`, `PipelineRequirementTests.saveFailureStillShowsTheReportAndKeepsAudioForReplay` |
 | Storage problems are explained, not hidden | `TodayViewModelTests.storageErrorsAreShown`, `storageWarningComesFromTheFactory`, `ProgressViewModelTests.emptyAndErrorStates` |
 
+## Practice reminders
+
+| Requirement | Tests |
+| --- | --- |
+| A daily reminder at a time the learner chooses | `ReminderSettingsViewModelTests.turningOnAsksPermissionThenSchedulesTheWeek`, `choosingATimeReschedules`, `timePickerDateSetsHourAndMinute` |
+| Missing a day brings one friendly nudge the day after | `ReminderSettingsViewModelTests.missingADayBringsOneFriendlyNudge`, `nudgeWordingIsEncouraging` |
+| Practising re-plans reminders: no reminder on a day already practised | `ReminderSettingsViewModelTests.practisingTodayCancelsTodaysReminder`, `theNudgeMovesOnAfterPractice`, `deletingASessionReplansToo` |
+| Reminders and the nudge can be turned off | `ReminderSettingsViewModelTests.turningOffClearsEveryReminder`, `nudgeCanBeTurnedOff` |
+| Permission is explained before asking, and refusal is handled | `ReminderSettingsViewModelTests.startsOffAndExplainsThePermissionBeforeAsking`, `refusingPermissionKeepsRemindersOff`, `turnedOffInSettingsLaterIsExplained`, `allowingInSettingsIsPickedUpWhenTheAppComesBack`, `ReminderPermissionTests.mapsSystemStatus` |
+| Saving reminder settings never overwrites other profile changes | `ReminderSettingsViewModelTests.savingKeepsTheRestOfTheProfile` |
+
 ## Design system and accessibility
 
 | Requirement | Tests |

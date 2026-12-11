@@ -107,6 +107,20 @@ columns plus the domain value as JSON. No CloudKit. Audio files live in
 `Application Support/Recordings` with `completeUnlessOpen` data protection, and are
 deleted with their session.
 
+## Reminders
+
+Local notifications only. `ReminderPlanner` (Domain) plans the next week from the
+learner's `ReminderSettings` and their last practice: one reminder a day at the
+chosen time, skipped on a day already practised, and a gentle nudge instead of the
+usual reminder the day after a missed day. `ReminderRefresher` (Features) runs the
+planner and hands the result to `ReminderScheduler`, whose Apple adapter is
+`LocalReminderScheduler`. It runs when the app opens or comes back to the front,
+when settings change, and after every saved or deleted session: the factory wraps
+the session store in `RemindingSessionRepository`, so practice screens don't need
+to know reminders exist. Reminders stop after a week without opening the app, on
+purpose. `ReminderSettingsViewModel` owns the settings screen and the notification
+permission flow (explain, then ask; if refused, point to Settings).
+
 ## Wide screens and iPhone Duo
 
 The tab bar uses `.sidebarAdaptable`, screens use `AdaptiveStack` (side by side in
@@ -116,4 +130,4 @@ depends on a Duo-only API, so the same code works when built with Xcode 26.x or 
 ## Not in this slice
 
 Coaching with Foundation Models, en-GB speech synthesis, pitch and RMS analysis,
-grammar and listening content, onboarding, charts and reminders.
+grammar and listening content, onboarding, and charts.
