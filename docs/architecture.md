@@ -26,7 +26,10 @@ Features talks to the outside world only through the protocols in
 | `PracticeView` | `PracticeViewModel` | Scenarios grouped by category |
 | `PracticeSessionView` | `PracticeSessionViewModel` | Push-to-talk turn; exposes `statusText`, `showsRetry`, `speechBanner`, `report`… |
 | `SessionReportView` | `SessionReportViewModel` | Formatted rows and warnings; "Not measured" when unknown |
-| `LearnView` | `LearnViewModel` | Areas and the British Council link |
+| `LearnView` | `LearnViewModel` | LearnEnglish lessons by level and skill, done badges, road to C2 |
+| `LessonDetailView` | `LessonDetailViewModel` | In-app browser, mark done with a self-rating, follow-up questions |
+| `ChallengeView` | `ChallengeViewModel` | C1 to C2 challenges (nuance, idioms, register, debate) |
+| `AnswerEditor` | `AnswerViewModel` → `AnswerFeedbackViewModel` | Typed answer, grammar check, corrections and polished answer |
 | `MyEnglishView` | `MyEnglishViewModel` | Expression cards with mastery stage |
 | `ProgressTabView` | `ProgressViewModel` | Rows ready to display; delete |
 

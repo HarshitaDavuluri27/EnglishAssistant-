@@ -19,32 +19,6 @@ public struct PracticeViewModel: Sendable {
     }
 }
 
-/// Learn tab: what's coming and where the trusted free lessons are.
-public struct LearnViewModel: Sendable {
-    public struct Area: Identifiable, Equatable, Sendable {
-        public var id: String
-        public var title: String
-        public var detail: String
-        public var symbolName: String
-        public var isAvailable: Bool
-    }
-
-    public let areas: [Area]
-    public let lessonsTitle = "Trusted lessons"
-    public let lessonsSubtitle = "Free lessons from the British Council open on their website."
-    /// Linked, never copied: the British Council allows personal use with attribution.
-    public let lessonsURL = URL(string: "https://learnenglish.britishcouncil.org/")!
-
-    public init() {
-        areas = [
-            Area(id: "grammar", title: "Grammar", detail: "Short topics with instant answer checks.", symbolName: "textformat", isAvailable: false),
-            Area(id: "listening", title: "Listening", detail: "British English audio with spoken or typed answers.", symbolName: "ear", isAvailable: false),
-            Area(id: "vocabulary", title: "Vocabulary", detail: "Words and collocations from your own conversations.", symbolName: "character.book.closed", isAvailable: false),
-            Area(id: "quizzes", title: "Quizzes", detail: "Original questions that link back to what you practised.", symbolName: "checklist", isAvailable: false),
-        ]
-    }
-}
-
 /// My English tab: natural British alternatives and how well each is known.
 public struct MyEnglishViewModel: Sendable {
     public struct Card: Identifiable, Equatable, Sendable {

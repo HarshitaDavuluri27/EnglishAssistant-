@@ -15,7 +15,7 @@ stays on your iPhone. There is no account, no server and nothing to pay for.
 * **Today**: your next suggested scenario and a daily plan based on your time.
 * **Progress**: every attempt you've saved, newest first. Swipe left to delete.
 * **My English**: example natural British phrases. Your own corrections come later.
-* **Learn**: a link to the British Council's free lessons. Quizzes come later.
+* **Learn**: LearnEnglish (British Council) lessons by level and skill, opened in an in-app browser and marked done by hand, then follow-up questions with a grammar check. Past C1 it moves on to authentic BBC and Guardian material and C1 to C2 challenges (nuance, idioms, register, debate).
 
 If something isn't available (no microphone permission, the British English
 speech model isn't downloaded yet, an older iPhone), the app says so in plain

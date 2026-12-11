@@ -95,6 +95,8 @@ public struct CoachingProviders: Sendable {
     public var writing: Preferred<any WritingCoach>
     public var writingTasks: Preferred<any WritingTaskGenerator>
     public var followUps: Preferred<any FollowUpQuestionProvider>
+    /// Fresh C1 to C2 challenges for the Learn tab.
+    public var challenges: Preferred<any ChallengeGenerator>
 
     public init(status: any LanguageModelStatusService,
                 scenarios: Preferred<any ScenarioGenerator>,
@@ -102,7 +104,8 @@ public struct CoachingProviders: Sendable {
                 answers: Preferred<any AnswerChecker>,
                 writing: Preferred<any WritingCoach>,
                 writingTasks: Preferred<any WritingTaskGenerator>,
-                followUps: Preferred<any FollowUpQuestionProvider>) {
+                followUps: Preferred<any FollowUpQuestionProvider>,
+                challenges: Preferred<any ChallengeGenerator> = Preferred(primary: nil, fallback: OfflineChallengeGenerator())) {
         self.status = status
         self.scenarios = scenarios
         self.conversation = conversation
@@ -110,6 +113,7 @@ public struct CoachingProviders: Sendable {
         self.writing = writing
         self.writingTasks = writingTasks
         self.followUps = followUps
+        self.challenges = challenges
     }
 
     /// Built-in rules only: works on every iPhone, in tests and in previews.
@@ -130,7 +134,8 @@ public struct CoachingProviders: Sendable {
         answers: any AnswerChecker,
         writing: any WritingCoach,
         writingTasks: any WritingTaskGenerator,
-        followUps: any FollowUpQuestionProvider
+        followUps: any FollowUpQuestionProvider,
+        challenges: (any ChallengeGenerator)? = nil
     ) -> CoachingProviders {
         let builtIn = CoachingProviders.builtIn
         return CoachingProviders(
@@ -140,7 +145,8 @@ public struct CoachingProviders: Sendable {
             answers: Preferred(primary: answers, fallback: builtIn.answers.fallback),
             writing: Preferred(primary: writing, fallback: builtIn.writing.fallback),
             writingTasks: Preferred(primary: writingTasks, fallback: builtIn.writingTasks.fallback),
-            followUps: Preferred(primary: followUps, fallback: builtIn.followUps.fallback))
+            followUps: Preferred(primary: followUps, fallback: builtIn.followUps.fallback),
+            challenges: Preferred(primary: challenges, fallback: builtIn.challenges.fallback))
     }
 }
 
