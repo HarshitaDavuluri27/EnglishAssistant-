@@ -58,22 +58,31 @@ struct SpeechAnalyzerEngine: OnDeviceSpeechEngine {
             return segments
         }
 
-        do {
-            if let lastSample = try await analyzer.analyzeSequence(from: file) {
-                try await analyzer.finalizeAndFinish(through: lastSample)
-            } else {
+        // The collector is an unstructured task, so it doesn't inherit our cancellation:
+        // pass it on explicitly.
+        return try await withTaskCancellationHandler {
+            do {
+                if let lastSample = try await analyzer.analyzeSequence(from: file) {
+                    try await analyzer.finalizeAndFinish(through: lastSample)
+                } else {
+                    await analyzer.cancelAndFinishNow()
+                }
+                let segments = try await collector.value
+                return Transcript(
+                    text: segments.map(\.text).joined(separator: " "),
+                    segments: segments,
+                    localeIdentifier: supported.identifier,
+                    engine: .speechAnalyzer
+                )
+            } catch {
+                // Finish the analyzer so its results stream ends and the model is released,
+                // whichever step failed.
                 await analyzer.cancelAndFinishNow()
+                collector.cancel()
+                throw error as? TranscriptionIssue ?? TranscriptionIssue.failed(error.localizedDescription)
             }
-            let segments = try await collector.value
-            return Transcript(
-                text: segments.map(\.text).joined(separator: " "),
-                segments: segments,
-                localeIdentifier: supported.identifier,
-                engine: .speechAnalyzer
-            )
-        } catch {
+        } onCancel: {
             collector.cancel()
-            throw error as? TranscriptionIssue ?? TranscriptionIssue.failed(error.localizedDescription)
         }
     }
 
