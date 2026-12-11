@@ -9,14 +9,18 @@ public struct AppDependencies: Sendable {
     public var speech: any SpeechRecognitionProvider
     public var repository: any LearningRepository
     public var now: @Sendable () -> Date
+    /// Shown on Today when practice can't be kept, for example if local storage failed to open.
+    public var storageWarning: String?
 
     public init(
         recorder: any AudioRecordingService,
         playback: any AudioPlaybackService,
         speech: any SpeechRecognitionProvider,
         repository: any LearningRepository,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        storageWarning: String? = nil
     ) {
+        self.storageWarning = storageWarning
         self.recorder = recorder
         self.playback = playback
         self.speech = speech

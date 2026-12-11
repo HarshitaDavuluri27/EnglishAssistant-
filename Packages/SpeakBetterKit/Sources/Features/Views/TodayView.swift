@@ -9,6 +9,12 @@ struct TodayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
+                if let warning = appModel.dependencies.storageWarning {
+                    Label(warning, systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.sbPrimary)
+                        .sbCard()
+                }
                 AdaptiveStack {
                     recommendedCard
                     planCard

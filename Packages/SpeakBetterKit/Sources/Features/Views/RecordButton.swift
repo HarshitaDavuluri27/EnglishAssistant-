@@ -13,7 +13,9 @@ struct RecordButton: View {
     let onRelease: () -> Void
     let onToggle: () -> Void
 
-    @State private var isPressing = false
+    /// Resets automatically when the touch ends or is cancelled (for example by a
+    /// system alert or a call), so a cancelled touch still ends the recording.
+    @GestureState private var isPressing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -34,17 +36,15 @@ struct RecordButton: View {
         .opacity(isBusy ? 0.5 : 1)
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !isPressing, !isBusy else { return }
-                    isPressing = true
-                    onPress()
-                }
-                .onEnded { _ in
-                    guard isPressing else { return }
-                    isPressing = false
-                    onRelease()
-                }
+                .updating($isPressing) { _, state, _ in state = true }
         )
+        .onChange(of: isPressing) { _, pressing in
+            if pressing {
+                if !isBusy { onPress() }
+            } else {
+                onRelease()
+            }
+        }
         .sensoryFeedback(.start, trigger: isRecording) { _, new in new }
         .sensoryFeedback(.stop, trigger: isRecording) { old, _ in old }
         .accessibilityElement()

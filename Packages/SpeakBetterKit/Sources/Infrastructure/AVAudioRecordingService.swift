@@ -29,7 +29,7 @@ public actor AVAudioRecordingService: AudioRecordingService {
         discardCurrent()
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP])
             try session.setActive(true)
         } catch {
             throw RecordingFailure.microphoneUnavailable
@@ -88,6 +88,10 @@ public actor AVAudioRecordingService: AudioRecordingService {
     public func cancel() async {
         discardCurrent()
         deactivateSession()
+    }
+
+    public func discard(_ audio: RecordedAudio) async {
+        store.delete(fileName: audio.fileName)
     }
 
     public nonisolated func events() -> AsyncStream<AudioSessionEvent> {

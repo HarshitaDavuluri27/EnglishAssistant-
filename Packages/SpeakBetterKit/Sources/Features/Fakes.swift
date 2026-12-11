@@ -11,6 +11,7 @@ public actor FakeAudioRecorder: AudioRecordingService {
     public var level: Float
     public private(set) var cancelCount = 0
     public private(set) var stopCount = 0
+    public private(set) var discarded: [RecordedAudio] = []
     private var isRecording = false
     private var continuations: [AsyncStream<AudioSessionEvent>.Continuation] = []
 
@@ -52,6 +53,10 @@ public actor FakeAudioRecorder: AudioRecordingService {
     public func cancel() async {
         isRecording = false
         cancelCount += 1
+    }
+
+    public func discard(_ audio: RecordedAudio) async {
+        discarded.append(audio)
     }
 
     public nonisolated func events() -> AsyncStream<AudioSessionEvent> {
@@ -99,6 +104,8 @@ public actor FakeSpeechRecognizer: SpeechRecognitionProvider {
 
     public func transcribe(_ audio: RecordedAudio, locale: Locale) async throws -> Transcript {
         transcribeCount += 1
+        // Like the real engines, give up when the calling task is cancelled.
+        if Task.isCancelled { throw TranscriptionIssue.failed("cancelled") }
         switch result {
         case .success(let text):
             return Transcript(text: text, localeIdentifier: locale.identifier, engine: .fake)

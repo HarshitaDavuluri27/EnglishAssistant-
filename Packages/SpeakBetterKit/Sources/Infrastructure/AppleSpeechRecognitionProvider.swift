@@ -83,7 +83,9 @@ public actor AppleSpeechRecognitionProvider: SpeechRecognitionProvider {
             return try await transcribeWithRecognizer(url: url, locale: locale)
         case .needsDownload:
             throw TranscriptionIssue.assetsNotInstalled
-        case .permissionRequired, .permissionDenied:
+        case .permissionRequired:
+            throw TranscriptionIssue.permissionNeeded
+        case .permissionDenied:
             throw TranscriptionIssue.permissionDenied
         case .unsupportedLocale:
             throw TranscriptionIssue.unsupportedLocale
@@ -147,16 +149,25 @@ public actor AppleSpeechRecognitionProvider: SpeechRecognitionProvider {
         request.shouldReportPartialResults = false
         request.addsPunctuation = true
 
-        let result: SFSpeechRecognitionResult = try await withCheckedThrowingContinuation { continuation in
-            let once = ResumeOnce()
-            recognizer.recognitionTask(with: request) { result, error in
-                if let error {
-                    if once.claim() { continuation.resume(throwing: TranscriptionIssue.failed(error.localizedDescription)) }
-                } else if let result, result.isFinal {
-                    if once.claim() { continuation.resume(returning: result) }
-                }
+        // Keep the recogniser and its task alive until the final result arrives,
+        // and cancel recognition if the caller is cancelled.
+        let holder = RecognitionTaskHolder()
+        let result: SFSpeechRecognitionResult = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let once = ResumeOnce()
+                holder.set(recognizer.recognitionTask(with: request) { result, error in
+                    if let error {
+                        if once.claim() { continuation.resume(throwing: TranscriptionIssue.failed(error.localizedDescription)) }
+                    } else if let result, result.isFinal {
+                        if once.claim() { continuation.resume(returning: result) }
+                    }
+                })
             }
+        } onCancel: {
+            holder.cancel()
         }
+        withExtendedLifetime(recognizer) {}
+        holder.set(nil)
 
         let best = result.bestTranscription
         return Transcript(
@@ -171,6 +182,29 @@ public actor AppleSpeechRecognitionProvider: SpeechRecognitionProvider {
 
     private static func makeTranscriber(locale: Locale) -> SpeechTranscriber {
         SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange])
+    }
+}
+
+/// Holds the recognition task so it isn't released early and can be cancelled from any thread.
+private final class RecognitionTaskHolder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: SFSpeechRecognitionTask?
+    private var isCancelled = false
+
+    func set(_ task: SFSpeechRecognitionTask?) {
+        lock.lock()
+        self.task = task
+        let cancelNow = isCancelled
+        lock.unlock()
+        if cancelNow { task?.cancel() }
+    }
+
+    func cancel() {
+        lock.lock()
+        isCancelled = true
+        let task = self.task
+        lock.unlock()
+        task?.cancel()
     }
 }
 

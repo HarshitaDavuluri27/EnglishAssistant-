@@ -31,6 +31,8 @@ public protocol AudioRecordingService: Sendable {
     func stop() async throws -> RecordedAudio
     /// Stops and deletes the file in progress.
     func cancel() async
+    /// Deletes a finished recording that won't be kept (too short, cancelled, not saved).
+    func discard(_ audio: RecordedAudio) async
     /// Interruptions and route changes. Each call returns a new stream.
     func events() -> AsyncStream<AudioSessionEvent>
 }
@@ -63,6 +65,8 @@ public enum TranscriptionIssue: Error, Codable, Equatable, Sendable {
     case unsupportedLocale
     case assetsNotInstalled
     case permissionDenied
+    /// Speech permission hasn't been asked for yet.
+    case permissionNeeded
     case engineUnavailable
     case noSpeechDetected
     case failed(String)

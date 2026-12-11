@@ -114,6 +114,51 @@ struct RecordingModelTests {
         }
         #expect(report.audio.wasInterrupted)
         #expect(report.metrics.flags.contains(.interrupted))
+        // The transcript must survive: stopping must not cancel its own work.
+        #expect(report.transcript != nil)
+    }
+
+    @Test func quickTapReleasedBeforeStartStillStops() async throws {
+        let recorder = FakeAudioRecorder(recordedDuration: 0.2)
+        let model = makeModel(recorder: recorder)
+        // Release is handled before the press task has done anything.
+        model.pressBegan()
+        model.pressEnded()
+        for _ in 0..<200 where model.phase.isActive || model.phase == .idle {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(model.phase == .failed(.tooShort))
+        #expect(await recorder.stopCount == 1)
+    }
+
+    @Test func tooShortRecordingIsDeleted() async {
+        let recorder = FakeAudioRecorder(recordedDuration: 0.1)
+        let model = makeModel(recorder: recorder)
+        await model.beginRecording()
+        await model.endRecording()
+        #expect(model.phase == .failed(.tooShort))
+        #expect(await recorder.discarded.count == 1)
+    }
+
+    @Test func savedRecordingIsKept() async {
+        let recorder = FakeAudioRecorder()
+        let model = makeModel(recorder: recorder)
+        await model.beginRecording()
+        await model.endRecording()
+        model.reset()
+        await model.beginRecording()
+        #expect(await recorder.discarded.isEmpty)
+    }
+
+    @Test func leavingTheScreenOnlyCancelsWhileRecording() async {
+        let recorder = FakeAudioRecorder()
+        let model = makeModel(recorder: recorder)
+        await model.cancelIfRecording()
+        #expect(await recorder.cancelCount == 0)
+        await model.beginRecording()
+        await model.cancelIfRecording()
+        #expect(model.phase == .idle)
+        #expect(await recorder.cancelCount == 1)
     }
 
     @Test func toggleWorksForVoiceOver() async {

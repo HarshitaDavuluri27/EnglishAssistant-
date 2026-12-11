@@ -53,8 +53,10 @@ struct PracticeSessionView: View {
         }
         .task { await model.refreshSpeechAvailability() }
         .onDisappear {
+            // Also fires on tab switches: stop the microphone, but let an answer
+            // that is already being transcribed finish and save.
             Task {
-                await model.cancel()
+                await model.cancelIfRecording()
                 await appModel.refresh()
             }
         }
@@ -99,8 +101,8 @@ struct PracticeSessionView: View {
                 isRecording: model.phase.isRecording,
                 isBusy: model.phase.isActive && !model.phase.isRecording,
                 level: model.inputLevel,
-                onPress: { Task { await model.beginRecording() } },
-                onRelease: { Task { await model.endRecording() } },
+                onPress: { model.pressBegan() },
+                onRelease: { model.pressEnded() },
                 onToggle: { Task { await model.toggleRecording() } }
             )
 

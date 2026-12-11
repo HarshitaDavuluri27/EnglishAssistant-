@@ -25,7 +25,11 @@ public final class RecordingModel {
     private var levelSamples: [Float] = []
     private var meterTask: Task<Void, Never>?
     private var eventsTask: Task<Void, Never>?
+    /// Set synchronously when the finger lifts before recording has started,
+    /// so a quick tap can't leave the microphone running.
     private var pendingStop = false
+    /// A finished recording that hasn't been saved yet. Deleted if the attempt is abandoned.
+    private var unsavedAudio: RecordedAudio?
     /// Changes on every new attempt so late results from a cancelled attempt are dropped.
     private var attempt = UUID()
 
@@ -50,15 +54,27 @@ public final class RecordingModel {
 
     // MARK: Push to talk
 
+    /// Finger down. Records the intent synchronously, then starts.
+    public func pressBegan() {
+        pendingStop = false
+        Task { await beginRecording() }
+    }
+
+    /// Finger up (or the touch was cancelled). Records the intent synchronously, then stops.
+    public func pressEnded() {
+        if !phase.isRecording { pendingStop = true }
+        Task { await endRecording() }
+    }
+
     /// Finger down on the record button (or VoiceOver activate while idle).
     public func beginRecording() async {
         guard send(.startRequested) else { return }
         let thisAttempt = UUID()
         attempt = thisAttempt
-        pendingStop = false
         levelSamples = []
         elapsed = 0
         saveError = nil
+        await discardUnsavedAudio()
 
         var permission = await dependencies.recorder.microphonePermission()
         if permission == .undetermined {
@@ -66,6 +82,7 @@ public final class RecordingModel {
         }
         guard attempt == thisAttempt else { return }
         guard permission == .granted else {
+            pendingStop = false
             send(.permissionDenied)
             return
         }
@@ -76,6 +93,7 @@ public final class RecordingModel {
             try await dependencies.recorder.start()
         } catch {
             guard attempt == thisAttempt else { return }
+            pendingStop = false
             send(.prepareFailed(error as? RecordingFailure ?? .microphoneUnavailable))
             return
         }
@@ -88,6 +106,7 @@ public final class RecordingModel {
 
         // The learner let go before the microphone was ready: stop straight away.
         if pendingStop {
+            pendingStop = false
             await endRecording()
         }
     }
@@ -102,6 +121,7 @@ public final class RecordingModel {
         if phase.isRecording {
             await endRecording()
         } else if !phase.isActive {
+            pendingStop = false
             await beginRecording()
         }
     }
@@ -110,8 +130,19 @@ public final class RecordingModel {
         guard phase.isActive else { return }
         attempt = UUID()
         stopMonitoring()
+        pendingStop = false
         send(.cancelRequested)
         await dependencies.recorder.cancel()
+        await discardUnsavedAudio()
+    }
+
+    /// Cancels only while the microphone is in use. Used when the screen goes away,
+    /// so an answer that is already being transcribed still gets saved.
+    public func cancelIfRecording() async {
+        switch phase {
+        case .requestingPermission, .preparing, .recording: await cancel()
+        default: break
+        }
     }
 
     /// Back to the start after a report or failure.
@@ -119,6 +150,7 @@ public final class RecordingModel {
         send(.reset)
         inputLevel = 0
         elapsed = 0
+        Task { await discardUnsavedAudio() }
     }
 
     public func playRecording() async {
@@ -151,10 +183,18 @@ public final class RecordingModel {
             send(.recordingFailed(error as? RecordingFailure ?? .recordingFailed(error.localizedDescription)))
             return
         }
-        guard attempt == thisAttempt else { return }
+        guard attempt == thisAttempt else {
+            await dependencies.recorder.discard(audio)
+            return
+        }
+        unsavedAudio = audio
         audio.levelSamples = levelSamples
         audio.wasInterrupted = interrupted
-        guard send(.captured(audio)), case .transcribing = phase else { return }
+        guard send(.captured(audio)), case .transcribing = phase else {
+            // Too short to keep.
+            await discardUnsavedAudio()
+            return
+        }
 
         let outcome: TranscriptOutcome
         do {
@@ -187,7 +227,10 @@ public final class RecordingModel {
 
         do {
             try await dependencies.repository.save(PracticeSession(report: report))
+            if attempt == thisAttempt { unsavedAudio = nil }
         } catch {
+            // Keep the file for replay; it is deleted when the learner moves on.
+            guard attempt == thisAttempt else { return }
             saveError = "This attempt couldn't be saved: \(error.localizedDescription)"
         }
     }
@@ -228,8 +271,9 @@ public final class RecordingModel {
         guard phase.isRecording else { return }
         switch event {
         case .interruptionBegan, .inputRouteLost:
-            // Keep what was said so far.
-            await stop(interrupted: true)
+            // Keep what was said so far. Run in a new task: stopping cancels this
+            // event-listening task, and transcription must not inherit that cancellation.
+            Task { await self.stop(interrupted: true) }
         case .mediaServicesReset:
             attempt = UUID()
             stopMonitoring()
@@ -238,6 +282,12 @@ public final class RecordingModel {
         case .interruptionEnded:
             break
         }
+    }
+
+    private func discardUnsavedAudio() async {
+        guard let audio = unsavedAudio else { return }
+        unsavedAudio = nil
+        await dependencies.recorder.discard(audio)
     }
 
     /// Maps dBFS (-60…0) to 0…1 for the meter.

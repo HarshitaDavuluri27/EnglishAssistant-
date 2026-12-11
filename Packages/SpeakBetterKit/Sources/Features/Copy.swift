@@ -37,6 +37,7 @@ extension TranscriptionIssue {
         case .unsupportedLocale: "British English transcription isn't supported on this iPhone. Your recording is saved and you can replay it."
         case .assetsNotInstalled: "The British English speech model isn't downloaded yet, so there's no transcript this time. Your recording is saved."
         case .permissionDenied: "Speech recognition is turned off in Settings, so there's no transcript. Your recording is saved."
+        case .permissionNeeded: "Tap \"Allow speech recognition\" above to see transcripts. Your recording is saved."
         case .engineUnavailable: "On-device transcription isn't available right now. Your recording is saved."
         case .noSpeechDetected: "No speech was recognised. Try speaking a little closer to the microphone."
         case .failed(let detail): "Transcription didn't work this time (\(detail)). Your recording is saved."
