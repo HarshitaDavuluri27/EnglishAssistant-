@@ -1,9 +1,9 @@
 name: CI
 
+# Paused: the private repo's free Actions minutes are used up. Run it by hand
+# from the Actions tab (Run workflow) when needed.
 on:
-  push:
-    branches: [main, "claude/**"]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
