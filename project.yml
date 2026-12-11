@@ -1,0 +1,85 @@
+# XcodeGen spec. The generated SpeakBetter.xcodeproj is committed, so you only
+# need XcodeGen if you change this file: `brew install xcodegen && xcodegen`.
+name: SpeakBetter
+options:
+  bundleIdPrefix: uk.speakbetter
+  deploymentTarget:
+    iOS: "26.0"
+  # Builds with Xcode 26.x today; Xcode 27.1+ adds iPhone Duo device support.
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en-GB
+
+packages:
+  SpeakBetterKit:
+    path: Packages/SpeakBetterKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+
+targets:
+  SpeakBetter:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: SpeakBetterKit
+        product: Domain
+      - package: SpeakBetterKit
+        product: DesignSystem
+      - package: SpeakBetterKit
+        product: Features
+      - package: SpeakBetterKit
+        product: Infrastructure
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: SpeakBetter
+        CFBundleDevelopmentRegion: en-GB
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # All orientations, so the app works folded, unfolded and in landscape on iPhone Duo.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: SpeakBetter records your spoken answers so you can replay them and see feedback. Recordings stay on this iPhone.
+        NSSpeechRecognitionUsageDescription: SpeakBetter turns your recordings into text on this iPhone so it can give feedback on your English.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        # Includes your team ID so the bundle identifier is unique to you
+        # when you sign in with a free Apple ID.
+        PRODUCT_BUNDLE_IDENTIFIER: uk.speakbetter.app.$(DEVELOPMENT_TEAM)
+        PRODUCT_NAME: SpeakBetter
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+
+schemes:
+  SpeakBetter:
+    build:
+      targets:
+        SpeakBetter: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: SpeakBetterKit/DomainTests
+        - package: SpeakBetterKit/DesignSystemTests
+        - package: SpeakBetterKit/FeaturesTests
+        - package: SpeakBetterKit/InfrastructureTests

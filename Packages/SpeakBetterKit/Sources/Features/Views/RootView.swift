@@ -1,0 +1,47 @@
+#if canImport(SwiftUI)
+import SwiftUI
+import Domain
+import DesignSystem
+
+/// The app shell: five tabs, each with its own view model. On a wide screen such
+/// as an unfolded iPhone Duo the tab bar can turn into a sidebar.
+public struct RootView: View {
+    private let factory: ViewModelFactory
+    @State private var today: TodayViewModel
+    @State private var progress: ProgressViewModel
+
+    public init(dependencies: AppDependencies) {
+        let factory = ViewModelFactory(dependencies: dependencies)
+        self.factory = factory
+        _today = State(initialValue: factory.makeToday())
+        _progress = State(initialValue: factory.makeProgress())
+    }
+
+    public var body: some View {
+        TabView {
+            Tab(AppTab.today.title, systemImage: AppTab.today.symbolName) {
+                NavigationStack { TodayView(viewModel: today).scenarioDestination() }
+            }
+            Tab(AppTab.practice.title, systemImage: AppTab.practice.symbolName) {
+                NavigationStack { PracticeView(viewModel: factory.makePractice()).scenarioDestination() }
+            }
+            Tab(AppTab.learn.title, systemImage: AppTab.learn.symbolName) {
+                NavigationStack { LearnView(viewModel: factory.makeLearn()) }
+            }
+            Tab(AppTab.myEnglish.title, systemImage: AppTab.myEnglish.symbolName) {
+                NavigationStack { MyEnglishView(viewModel: factory.makeMyEnglish()) }
+            }
+            Tab(AppTab.progress.title, systemImage: AppTab.progress.symbolName) {
+                NavigationStack { ProgressTabView(viewModel: progress) }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .tint(Color.sbAccent)
+        .environment(\.viewModelFactory, factory)
+    }
+}
+
+#Preview {
+    RootView(dependencies: .preview())
+}
+#endif
