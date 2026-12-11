@@ -103,3 +103,15 @@ Test files: `Tests/DomainTests`, `Tests/FeaturesTests`, `Tests/DesignSystemTests
 These need a real device or UI tests and are checked by hand for now: the
 SwiftUI layouts, real microphone recording, real Apple speech recognition, and
 the iPhone Duo's unfolded layout. The CI build compiles all of them.
+
+## Writing practice
+
+| Requirement | Tests |
+| --- | --- |
+| Tasks at the learner's writing level, plus the next level up as stretch, including workplace writing | `WritingHomeViewModelTests.offersTasksAtTheWritingLevelAndOneAbove`, `atC2ThereIsNoStretchSection` |
+| A fresh task from Apple Intelligence when it's available | `WritingHomeViewModelTests.generatesATaskWithAppleIntelligence` |
+| Word count against the task length | `WritingPracticeViewModelTests.countsWordsAgainstTheTaskLength` |
+| Corrections shown beside the learner's unchanged text; invented corrections dropped | `WritingPracticeViewModelTests.modelFeedbackShowsCorrectionsBesideTheOriginalAndDropsInventedOnes`, `WritingSegmentsTests` |
+| Without Apple Intelligence: built-in checks, grammar marked "Not checked", result kept but not counted towards a level | `WritingPracticeViewModelTests.withoutAppleIntelligenceTheBuiltInRulesSayGrammarWasNotChecked`, `fallsBackToTheBuiltInRulesWhenTheModelFails` |
+| Mistakes and expressions saved to My English, once each, with where they came from | `WritingSaveTests`, `MyEnglishEntryTests`, `SwiftDataMyEnglishRepositoryTests` |
+| Rewrite from memory with hints hidden, then compare; a rewrite is assisted, so it doesn't count towards a level | `WritingRewriteTests`, `RewriteTaskTests`, `RewriteComparisonTests` |

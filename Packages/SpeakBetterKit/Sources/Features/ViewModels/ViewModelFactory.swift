@@ -61,6 +61,20 @@ public struct ViewModelFactory {
         )
     }
 
+    public func makeMyEnglishLibrary() -> MyEnglishLibraryViewModel {
+        MyEnglishLibraryViewModel(repository: dependencies.myEnglish)
+    }
+
+    public func makeWritingHome() -> WritingHomeViewModel {
+        WritingHomeViewModel(profiles: dependencies.profiles, writing: dependencies.stores.writing,
+                             coaching: dependencies.coaching, randomSeed: dependencies.randomSeed)
+    }
+
+    public func makeWritingPractice(task: WritingTask, level: CEFRLevel) -> WritingPracticeViewModel {
+        WritingPracticeViewModel(task: task, level: level, coaching: dependencies.coaching, writing: dependencies.stores.writing,
+                                 results: dependencies.stores.results, myEnglish: dependencies.myEnglish, now: dependencies.now)
+    }
+
     public func makePracticeSession(for scenario: Scenario) -> PracticeSessionViewModel {
         PracticeSessionViewModel(scenario: scenario, dependencies: dependencies)
     }

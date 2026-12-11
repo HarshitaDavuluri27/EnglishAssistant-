@@ -9,6 +9,7 @@ public struct RootView: View {
     private let factory: ViewModelFactory
     @State private var today: TodayViewModel
     @State private var progress: ProgressViewModel
+    @State private var myEnglishLibrary: MyEnglishLibraryViewModel
     @State private var levels: LevelsViewModel
     @State private var generator: ScenarioGeneratorViewModel
     @State private var reminders: ReminderSettingsViewModel
@@ -20,6 +21,7 @@ public struct RootView: View {
         self.factory = factory
         _today = State(initialValue: factory.makeToday())
         _progress = State(initialValue: factory.makeProgress())
+        _myEnglishLibrary = State(initialValue: factory.makeMyEnglishLibrary())
         _levels = State(initialValue: factory.makeLevels())
         _generator = State(initialValue: factory.makeScenarioGenerator())
         _reminders = State(initialValue: factory.makeReminderSettings())
@@ -37,7 +39,7 @@ public struct RootView: View {
                 NavigationStack { LearnView(viewModel: factory.makeLearn()) }
             }
             Tab(AppTab.myEnglish.title, systemImage: AppTab.myEnglish.symbolName) {
-                NavigationStack { MyEnglishView(viewModel: factory.makeMyEnglish()) }
+                NavigationStack { MyEnglishView(viewModel: factory.makeMyEnglish(), library: myEnglishLibrary) }
             }
             Tab(AppTab.progress.title, systemImage: AppTab.progress.symbolName) {
                 NavigationStack { ProgressTabView(viewModel: progress) }

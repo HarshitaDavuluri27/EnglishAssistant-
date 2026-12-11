@@ -12,6 +12,7 @@ struct PracticeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
+                WritingEntryLink()
                 ScenarioGeneratorCard(viewModel: generator)
                 ForEach(viewModel.sections) { section in
                     let category = section.category
