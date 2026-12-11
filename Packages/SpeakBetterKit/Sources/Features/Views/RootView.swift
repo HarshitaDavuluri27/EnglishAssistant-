@@ -9,21 +9,25 @@ public struct RootView: View {
     private let factory: ViewModelFactory
     @State private var today: TodayViewModel
     @State private var progress: ProgressViewModel
+    @State private var levels: LevelsViewModel
+    @State private var generator: ScenarioGeneratorViewModel
 
     public init(dependencies: AppDependencies) {
         let factory = ViewModelFactory(dependencies: dependencies)
         self.factory = factory
         _today = State(initialValue: factory.makeToday())
         _progress = State(initialValue: factory.makeProgress())
+        _levels = State(initialValue: factory.makeLevels())
+        _generator = State(initialValue: factory.makeScenarioGenerator())
     }
 
     public var body: some View {
         TabView {
             Tab(AppTab.today.title, systemImage: AppTab.today.symbolName) {
-                NavigationStack { TodayView(viewModel: today).scenarioDestination() }
+                NavigationStack { TodayView(viewModel: today, levels: levels).scenarioDestination() }
             }
             Tab(AppTab.practice.title, systemImage: AppTab.practice.symbolName) {
-                NavigationStack { PracticeView(viewModel: factory.makePractice()).scenarioDestination() }
+                NavigationStack { PracticeView(viewModel: factory.makePractice(), generator: generator).scenarioDestination() }
             }
             Tab(AppTab.learn.title, systemImage: AppTab.learn.symbolName) {
                 NavigationStack { LearnView(viewModel: factory.makeLearn()) }

@@ -26,6 +26,8 @@ public final class TodayViewModel {
 
     private let profiles: any ProfileRepository
     private let sessions: any PracticeSessionRepository
+    private let results: (any PracticeResultRepository)?
+    private var history: [PracticeResult] = []
     private let scenarios: [Scenario]
     private let now: @Sendable () -> Date
     private let calendar: Calendar
@@ -37,10 +39,12 @@ public final class TodayViewModel {
         scenarios: [Scenario] = ScenarioCatalogue.all,
         now: @escaping @Sendable () -> Date,
         calendar: Calendar,
-        storageWarning: String? = nil
+        storageWarning: String? = nil,
+        results: (any PracticeResultRepository)? = nil
     ) {
         self.profiles = profiles
         self.sessions = sessions
+        self.results = results
         self.scenarios = scenarios
         self.now = now
         self.calendar = calendar
@@ -53,8 +57,12 @@ public final class TodayViewModel {
         do {
             profile = try await profiles.loadProfile()
             let recent = try await sessions.recentSessions(limit: 50)
+            history = try await results?.results(limit: 200) ?? []
             let recentIDs = recent.prefix(5).map(\.scenarioID)
-            recommendedScenario = scenarios.first { !recentIDs.contains($0.id) } ?? scenarios.first ?? recommendedScenario
+            // Recommend something suited to the speaking level: no C2 debate at B1.
+            let level = profile.level(for: .speaking)
+            let suitable = scenarios.filter { ($0.level ?? .b1) <= (level.next ?? level) }
+            recommendedScenario = suitable.first { !recentIDs.contains($0.id) } ?? suitable.first ?? scenarios.first ?? recommendedScenario
             let today = recent.filter { calendar.isDate($0.startedAt, inSameDayAs: now()) }.count
             badge = today > 0
                 ? ProgressBadge(text: "\(today) practised today", symbolName: "checkmark.circle", isPositive: true)
@@ -77,7 +85,8 @@ public final class TodayViewModel {
     }
 
     private func applyPlan() {
-        let plan = DailyPlanBuilder.plan(availableMinutes: profile.dailyMinutes)
+        let focus = FocusSkillChooser.focusSkill(profile: profile, results: history)
+        let plan = DailyPlanBuilder.plan(availableMinutes: profile.dailyMinutes, focus: focus)
         planRows = plan.map { PlanRow(title: $0.activity.title, minutesText: "\($0.minutes) min") }
         planSummary = "\(DailyPlanBuilder.totalMinutes(plan)) minutes"
     }

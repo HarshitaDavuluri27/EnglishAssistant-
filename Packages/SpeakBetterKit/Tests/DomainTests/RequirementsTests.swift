@@ -187,8 +187,8 @@ struct ProfileRequirementTests {
 @Suite("Plan: Practice tab categories and original prompts")
 struct ScenarioRequirementTests {
     @Test func practiceCoversThePlansCategories() {
-        // Small talk, social life, networking, workplace, leadership, free speech and delivery.
-        #expect(ScenarioCategory.allCases.map(\.title) == ["Small talk", "Social life", "Networking", "Workplace", "Leadership", "Free speech", "Delivery"])
+        // The plan's categories, plus British life (cultural situations) and C1 to C2 challenges.
+        #expect(ScenarioCategory.allCases.map(\.title) == ["Small talk", "British life", "Social life", "Networking", "Workplace", "Leadership", "C1 to C2 challenges", "Free speech", "Delivery"])
     }
 
     @Test func everyScenarioIsComplete() {

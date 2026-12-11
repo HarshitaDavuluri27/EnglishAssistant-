@@ -28,16 +28,19 @@ struct SpeakBetterApp: App {
 
         let profiles: any ProfileRepository
         let sessions: any PracticeSessionRepository
+        let stores: ProgressStores
         var storageWarning: String?
         do {
             let repository = SwiftDataLearningRepository(container: try PersistenceController.makeContainer(), audioFiles: store)
             profiles = repository
             sessions = repository
+            stores = ProgressStores(repository)
         } catch {
             // Keep real recording and transcription working; only saving is affected.
             let repository = InMemoryLearningRepository()
             profiles = repository
             sessions = repository
+            stores = .inMemory()
             storageWarning = "Your practice can't be saved on this iPhone right now, so it will be lost when you close the app. Restarting the iPhone or freeing up space may help."
         }
 
@@ -51,7 +54,20 @@ struct SpeakBetterApp: App {
             transcription: speech,
             profiles: profiles,
             sessions: sessions,
-            storageWarning: storageWarning
+            storageWarning: storageWarning,
+            // Apple's on-device model first; the built-in rules when it isn't available.
+            coaching: .preferring(
+                status: FoundationModelsStatusService(),
+                scenarios: FoundationModelsScenarioGenerator(),
+                conversation: FoundationModelsConversationCoach(),
+                answers: FoundationModelsAnswerChecker(),
+                writing: FoundationModelsWritingCoach(),
+                writingTasks: FoundationModelsWritingTaskGenerator(),
+                followUps: FoundationModelsFollowUpProvider()
+            ),
+            stores: stores,
+            synthesis: AVSpeechSynthesisService(),
+            reminders: LocalReminderScheduler()
         )
     }
 }

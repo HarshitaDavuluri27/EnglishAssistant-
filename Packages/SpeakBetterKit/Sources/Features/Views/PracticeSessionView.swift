@@ -24,11 +24,14 @@ struct PracticeSessionView: View {
                 AdaptiveStack {
                     promptCard
                     if let report = model.report {
-                        SessionReportView(
-                            viewModel: report,
-                            onPlay: { Task { await model.playRecording() } },
-                            onTryAgain: { model.reset() }
-                        )
+                        VStack(alignment: .leading, spacing: Spacing.m) {
+                            SessionReportView(
+                                viewModel: report,
+                                onPlay: { Task { await model.playRecording() } },
+                                onTryAgain: { model.reset() }
+                            )
+                            SessionCoachingView(viewModel: model.coaching)
+                        }
                     } else {
                         recorderCard
                     }
@@ -62,6 +65,21 @@ struct PracticeSessionView: View {
                 .font(.title2)
                 .foregroundStyle(Color.sbPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let setting = model.scenario.setting {
+                Label(setting, systemImage: "mappin.and.ellipse")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.sbSecondaryText)
+            }
+            if let note = model.scenario.culturalNote {
+                Label(note, systemImage: "cup.and.saucer")
+                    .font(.footnote)
+                    .foregroundStyle(Color.sbSecondaryText)
+            }
+            if let focus = model.coaching.retryFocus {
+                Label("This time: \(focus)", systemImage: "arrow.counterclockwise")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.sbPrimary)
+            }
             Label(model.scenario.tip, systemImage: "lightbulb")
                 .font(.subheadline)
                 .foregroundStyle(Color.sbSecondaryText)

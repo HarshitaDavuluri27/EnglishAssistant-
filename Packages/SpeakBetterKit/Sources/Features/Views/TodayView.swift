@@ -5,6 +5,8 @@ import DesignSystem
 
 struct TodayView: View {
     let viewModel: TodayViewModel
+    let levels: LevelsViewModel
+    @State private var showsLevels = false
 
     var body: some View {
         ScrollView {
@@ -19,6 +21,7 @@ struct TodayView: View {
                     recommendedCard
                     planCard
                 }
+                LevelsSummaryCard(viewModel: levels) { showsLevels = true }
                 if let error = viewModel.errorMessage {
                     Text(error).font(.footnote).foregroundStyle(Color.sbSecondaryText)
                 }
@@ -28,7 +31,18 @@ struct TodayView: View {
         }
         .sbScreenBackground()
         .navigationTitle(AppTab.today.title)
-        .task { await viewModel.load() }
+        .task {
+            await viewModel.load()
+            await levels.load()
+        }
+        .sheet(isPresented: $showsLevels, onDismiss: {
+            Task {
+                await viewModel.load()
+                await levels.load()
+            }
+        }) {
+            NavigationStack { LevelsView(viewModel: levels).scenarioDestination() }
+        }
     }
 
     private var recommendedCard: some View {
@@ -71,7 +85,7 @@ struct TodayView: View {
 
 #Preview {
     let factory = ViewModelFactory(dependencies: .preview())
-    NavigationStack { TodayView(viewModel: factory.makeToday()).scenarioDestination() }
+    NavigationStack { TodayView(viewModel: factory.makeToday(), levels: factory.makeLevels()).scenarioDestination() }
         .environment(\.viewModelFactory, factory)
 }
 #endif
