@@ -11,6 +11,7 @@ struct PracticeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
+                WritingEntryLink()
                 ForEach(viewModel.sections) { section in
                     let category = section.category
                     VStack(alignment: .leading, spacing: Spacing.s) {

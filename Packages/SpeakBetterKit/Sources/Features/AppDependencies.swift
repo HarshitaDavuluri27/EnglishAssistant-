@@ -25,6 +25,8 @@ public struct AppDependencies: Sendable {
     public var reminders: any ReminderScheduler
     /// A fresh random seed for each generated scenario or task. Fixed in tests.
     public var randomSeed: @Sendable () -> UInt64
+    /// Mistakes and expressions saved from feedback, shown in My English.
+    public var myEnglish: any MyEnglishRepository
 
     public init(
         microphonePermission: any MicrophonePermissionService,
@@ -42,7 +44,8 @@ public struct AppDependencies: Sendable {
         stores: ProgressStores = .inMemory(),
         synthesis: any SpeechSynthesisService = SilentSpeechSynthesizer(),
         reminders: any ReminderScheduler = NoReminderScheduler(),
-        randomSeed: @escaping @Sendable () -> UInt64 = { UInt64.random(in: 1...UInt64.max) }
+        randomSeed: @escaping @Sendable () -> UInt64 = { UInt64.random(in: 1...UInt64.max) },
+        myEnglish: any MyEnglishRepository = InMemoryMyEnglishRepository()
     ) {
         self.microphonePermission = microphonePermission
         self.recorder = recorder
@@ -60,6 +63,7 @@ public struct AppDependencies: Sendable {
         self.synthesis = synthesis
         self.reminders = reminders
         self.randomSeed = randomSeed
+        self.myEnglish = myEnglish
     }
 
     /// Convenience for adapters that each cover a whole area (audio, speech, storage).

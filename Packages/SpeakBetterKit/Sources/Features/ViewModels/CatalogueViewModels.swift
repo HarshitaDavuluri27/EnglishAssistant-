@@ -53,10 +53,21 @@ public struct MyEnglishViewModel: Sendable {
         public var alternative: String
         public var explanation: String
         public var stageTitle: String
+        /// Where a saved entry came from, for example "Writing · Grammar · Weekend news". Nil for examples.
+        public var sourceText: String?
+
+        public init(id: UUID, original: String, alternative: String, explanation: String, stageTitle: String, sourceText: String? = nil) {
+            self.id = id
+            self.original = original
+            self.alternative = alternative
+            self.explanation = explanation
+            self.stageTitle = stageTitle
+            self.sourceText = sourceText
+        }
     }
 
     public let title = "Natural British English"
-    public let subtitle = "Examples to get you started. Your own corrections will appear here."
+    public let subtitle = "Examples to get you started. Corrections you save from feedback appear above."
     public let cards: [Card]
 
     public init(expressions: [SavedExpression] = NaturalEnglishExamples.all, evaluator: MasteryEvaluator = MasteryEvaluator()) {

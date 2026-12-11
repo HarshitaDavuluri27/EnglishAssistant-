@@ -222,3 +222,28 @@ public actor NoReminderScheduler: ReminderScheduler {
     public func requestPermission() async -> Bool { allowPermission }
     public func replaceReminders(with reminders: [PlannedReminder]) async throws { scheduled = reminders }
 }
+
+/// My English entries kept in memory. Saving the same wording twice keeps one entry.
+public actor InMemoryMyEnglishRepository: MyEnglishRepository {
+    private var stored: [MyEnglishEntry]
+
+    public init(entries: [MyEnglishEntry] = []) { stored = entries }
+
+    @discardableResult
+    public func saveEntry(_ entry: MyEnglishEntry) async throws -> MyEnglishEntry {
+        if let existing = stored.first(where: { $0.id == entry.id || $0.matchKey == entry.matchKey }) {
+            if existing.id == entry.id { stored.removeAll { $0.id == entry.id }; stored.append(entry); return entry }
+            return existing
+        }
+        stored.append(entry)
+        return entry
+    }
+
+    public func entries() async throws -> [MyEnglishEntry] {
+        stored.sorted { $0.savedAt > $1.savedAt }
+    }
+
+    public func deleteEntry(id: UUID) async throws {
+        stored.removeAll { $0.id == id }
+    }
+}

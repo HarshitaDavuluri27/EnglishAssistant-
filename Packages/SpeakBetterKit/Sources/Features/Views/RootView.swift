@@ -9,12 +9,14 @@ public struct RootView: View {
     private let factory: ViewModelFactory
     @State private var today: TodayViewModel
     @State private var progress: ProgressViewModel
+    @State private var myEnglishLibrary: MyEnglishLibraryViewModel
 
     public init(dependencies: AppDependencies) {
         let factory = ViewModelFactory(dependencies: dependencies)
         self.factory = factory
         _today = State(initialValue: factory.makeToday())
         _progress = State(initialValue: factory.makeProgress())
+        _myEnglishLibrary = State(initialValue: factory.makeMyEnglishLibrary())
     }
 
     public var body: some View {
@@ -29,7 +31,7 @@ public struct RootView: View {
                 NavigationStack { LearnView(viewModel: factory.makeLearn()) }
             }
             Tab(AppTab.myEnglish.title, systemImage: AppTab.myEnglish.symbolName) {
-                NavigationStack { MyEnglishView(viewModel: factory.makeMyEnglish()) }
+                NavigationStack { MyEnglishView(viewModel: factory.makeMyEnglish(), library: myEnglishLibrary) }
             }
             Tab(AppTab.progress.title, systemImage: AppTab.progress.symbolName) {
                 NavigationStack { ProgressTabView(viewModel: progress) }
